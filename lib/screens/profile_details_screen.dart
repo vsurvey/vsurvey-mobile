@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
+import '../services/firebase_service.dart'; // Import FirebaseService
 import '../utils/auth_service.dart';
-import '../utils/user_service.dart';
 import 'login_screen.dart';
 
 class ProfileDetailsScreen extends StatefulWidget {
@@ -12,7 +12,7 @@ class ProfileDetailsScreen extends StatefulWidget {
 }
 
 class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
-  Map<String, String?> userData = {};
+  Map<String, dynamic>? userData; // Can be null initially
   bool isLoading = true;
 
   @override
@@ -21,12 +21,21 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
     _loadUserData();
   }
 
+  // Updated to fetch directly from Firestore
   Future<void> _loadUserData() async {
-    final data = await UserService.getUserData();
-    setState(() {
-      userData = data;
-      isLoading = false;
-    });
+    final userEmail = AuthService.currentUserEmail;
+    if (userEmail != null) {
+      final data = await FirebaseService.getFullUserProfile(userEmail);
+      setState(() {
+        userData = data;
+        isLoading = false;
+      });
+    } else {
+      // Handle case where user is not logged in
+      setState(() {
+        isLoading = false;
+      });
+    }
   }
 
   Future<void> _logout(BuildContext context) async {
@@ -42,18 +51,29 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userEmail = AuthService.currentUserEmail;
-    
     if (isLoading) {
       return Scaffold(
         appBar: AppBar(
           title: const Text('Profile'),
-          backgroundColor: AppColors.primaryBlue,
-          foregroundColor: AppColors.white,
         ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
+
+    // Handle cases where user data couldn't be loaded
+    if (userData == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Profile'),
+        ),
+        body: const Center(
+          child: Text('Could not load user data.'),
+        ),
+      );
+    }
+
+    // Get full name, defaulting to empty if fields are null
+    final fullName = '${userData!['firstName'] ?? ''} ${userData!['lastName'] ?? ''}'.trim();
     
     return Scaffold(
       appBar: AppBar(
@@ -72,7 +92,7 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              '${userData['firstName'] ?? ''} ${userData['lastName'] ?? ''}'.trim(),
+              fullName.isEmpty ? (userData!['full_name'] ?? 'No Name') : fullName,
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -83,27 +103,27 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
             ListTile(
               leading: const Icon(Icons.email, color: AppColors.primaryBlue),
               title: const Text('Email'),
-              subtitle: Text(userEmail ?? 'Not available'),
+              subtitle: Text(userData!['email'] ?? 'Not available'),
             ),
             ListTile(
               leading: const Icon(Icons.phone, color: AppColors.primaryBlue),
               title: const Text('Phone'),
-              subtitle: Text(userData['phone'] ?? 'Not available'),
+              subtitle: Text(userData!['phone'] ?? 'Not available'),
             ),
             ListTile(
               leading: const Icon(Icons.location_on, color: AppColors.primaryBlue),
               title: const Text('City'),
-              subtitle: Text(userData['city'] ?? 'Not available'),
+              subtitle: Text(userData!['city'] ?? 'Not available'),
             ),
             ListTile(
               leading: const Icon(Icons.school, color: AppColors.primaryBlue),
               title: const Text('Education'),
-              subtitle: Text(userData['education'] ?? 'Not available'),
+              subtitle: Text(userData!['education'] ?? 'Not available'),
             ),
             ListTile(
               leading: const Icon(Icons.wc, color: AppColors.primaryBlue),
               title: const Text('Gender'),
-              subtitle: Text(userData['gender'] ?? 'Not available'),
+              subtitle: Text(userData!['gender'] ?? 'Not available'),
             ),
             const Spacer(),
             SizedBox(

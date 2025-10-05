@@ -1,4 +1,3 @@
-
 import '../services/firebase_service.dart';
 import '../models/admin_models.dart' as models;
 import '../app_config.dart';
@@ -11,15 +10,15 @@ class AuthService {
     try {
       final user = await FirebaseService.signInWithEmail(email, password);
       if (user != null) {
-        // Check if user exists in client's users collection
-        final userData = await FirebaseService.getUserData(user.email!, clientId);
+        // Corrected: getUserData now only takes one argument.
+        final userData = await FirebaseService.getUserData(user.email!);
         if (userData != null) {
           // User exists, save to local storage
           await UserService.saveUserData(userData);
           return true;
         } else {
-          // User not found in this client's database
-          throw Exception('User not authorized for this client');
+          // User not found in the database
+          throw Exception('User data not found in the database.');
         }
       }
       return false;
@@ -30,17 +29,17 @@ class AuthService {
 
   static Future<bool> isProfileComplete() async {
     final user = FirebaseService.currentUser;
-    if (user == null) return false;
-    
-    final userData = await FirebaseService.getUserData(user.email!, clientId);
-    return userData != null && userData.name.isNotEmpty;
+    if (user == null || user.email == null) return false;
+
+    return await FirebaseService.isUserProfileComplete(user.email!);
   }
 
   static Future<models.User?> getCurrentUserData() async {
     final user = FirebaseService.currentUser;
-    if (user == null) return null;
-    
-    return await FirebaseService.getUserData(user.email!, clientId);
+    if (user == null || user.email == null) return null;
+
+    // Corrected: getUserData now only takes one argument.
+    return await FirebaseService.getUserData(user.email!);
   }
 
   static Future<void> signOut() async {

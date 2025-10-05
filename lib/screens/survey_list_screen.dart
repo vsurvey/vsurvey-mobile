@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/admin_models.dart' as models;
 import '../services/firebase_service.dart';
-import '../services/debug_service.dart';
 import '../utils/auth_service.dart';
 import '../utils/user_service.dart';
 import 'survey_questions_screen.dart';
@@ -16,6 +15,7 @@ class SurveyListScreen extends StatefulWidget {
 class _SurveyListScreenState extends State<SurveyListScreen> {
   List<models.Survey> surveys = [];
   bool isLoading = true;
+  String? errorMessage;
 
   @override
   void initState() {
@@ -24,30 +24,40 @@ class _SurveyListScreenState extends State<SurveyListScreen> {
   }
 
   Future<void> _loadSurveys() async {
+    // Ensure the widget is still mounted before proceeding.
+    if (!mounted) return;
+
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
     try {
       final userData = await UserService.getUserData();
       final userId = userData['id'];
       final userEmail = userData['email'];
-      
-      print('🚀 Loading surveys for user: $userEmail, ID: $userId');
-      
+
+      print('🚀 Loading surveys for user: $userEmail, with stored ID: $userId');
+
       if (userId != null && userEmail != null) {
-        // Debug the database structure
-        await DebugService.debugUserPath(userEmail);
-        
         final data = await FirebaseService.getAssignedSurveys(userId, userEmail);
-        setState(() {
-          surveys = data;
-          isLoading = false;
-        });
+        print('✅ Query successful! Found ${data.length} surveys.');
+        if (mounted) {
+          setState(() {
+            surveys = data;
+            isLoading = false;
+          });
+        }
+      } else {
+        throw Exception('User ID or Email not found in local storage.');
       }
     } catch (e) {
-      print('❌ Error loading surveys: $e');
-      setState(() => isLoading = false);
+      print('❌ Error loading surveys: ${e.toString()}');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading surveys: ${e.toString()}')),
-        );
+        setState(() {
+          errorMessage = 'Failed to load surveys: ${e.toString()}';
+          isLoading = false;
+        });
       }
     }
   }
@@ -60,55 +70,107 @@ class _SurveyListScreenState extends State<SurveyListScreen> {
         backgroundColor: Colors.blue.shade600,
         foregroundColor: Colors.white,
       ),
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : surveys.isEmpty
-              ? const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.assignment, size: 64, color: Colors.grey),
-                      SizedBox(height: 16),
-                      Text('No surveys assigned', style: TextStyle(fontSize: 18)),
-                    ],
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, color: Colors.red, size: 60),
+              const SizedBox(height: 16),
+              const Text(
+                'An Error Occurred',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, color: Colors.grey),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: _loadSurveys,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Try Again'),
+              )
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (surveys.isEmpty) {
+      return const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.assignment, size: 64, color: Colors.grey),
+            SizedBox(height: 16),
+            Text('No surveys assigned at the moment.',
+                style: TextStyle(fontSize: 18)),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadSurveys,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: surveys.length,
+        itemBuilder: (context, index) {
+          final survey = surveys[index];
+          return Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            elevation: 3,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: ListTile(
+              leading: const Icon(Icons.quiz, color: Colors.blue),
+              title: Text(
+                survey.title,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (survey.description != null &&
+                      survey.description!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4.0),
+                      child: Text(survey.description!),
+                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Created: ${survey.createdAt.toString().split(' ')[0]}',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: surveys.length,
-                  itemBuilder: (context, index) {
-                    final survey = surveys[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: ListTile(
-                        leading: const Icon(Icons.quiz, color: Colors.blue),
-                        title: Text(
-                          survey.title,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (survey.description != null)
-                              Text(survey.description!),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Created: ${survey.createdAt.toString().split(' ')[0]}',
-                              style: const TextStyle(fontSize: 12, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                        trailing: const Icon(Icons.arrow_forward_ios),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => SurveyQuestionsScreen(survey: survey),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                ],
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => SurveyQuestionsScreen(survey: survey),
                 ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

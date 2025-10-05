@@ -4,6 +4,7 @@ import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../constants/colors.dart';
 import 'main_navigation_screen.dart';
+import 'user_details_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -29,22 +30,29 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
+    final userEmail = _emailController.text.trim();
 
     try {
       final success = await AuthService.signInWithEmail(
-        _emailController.text.trim(),
+        userEmail,
         _passwordController.text.trim(),
       );
-      
+
       if (success && mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MainNavigationScreen()),
-        );
-      } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login failed')),
-        );
+        final profileComplete = await AuthService.isProfileComplete();
+        if (mounted) {
+          if (profileComplete) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const MainNavigationScreen()),
+            );
+          } else {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => UserDetailsScreen(email: userEmail)),
+            );
+          }
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -59,6 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // ... UI Code remains the same
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
@@ -70,30 +79,11 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 60),
-                Icon(
-                  Icons.assignment,
-                  size: 80,
-                  color: AppColors.primaryBlue,
-                ),
+                const Icon(Icons.assignment, size: 80, color: AppColors.primaryBlue),
                 const SizedBox(height: 24),
-                Text(
-                  'Welcome Back',
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textDark,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
+                const Text('Welcome Back', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textDark), textAlign: TextAlign.center),
                 const SizedBox(height: 8),
-                const Text(
-                  'Sign in to continue',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: AppColors.textLight,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
+                const Text('Sign in to continue', style: TextStyle(fontSize: 16, color: AppColors.textLight), textAlign: TextAlign.center),
                 const SizedBox(height: 48),
                 CustomTextField(
                   controller: _emailController,
@@ -119,12 +109,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                 ),
                 const SizedBox(height: 32),
-                _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : CustomButton(
-                        text: 'Sign In',
-                        onPressed: _handleAuth,
-                      ),
+                CustomButton(
+                  text: 'Sign In',
+                  onPressed: _handleAuth,
+                  isLoading: _isLoading,
+                ),
               ],
             ),
           ),
