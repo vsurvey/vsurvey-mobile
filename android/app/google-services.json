@@ -1,26 +1,36 @@
 {
   "project_info": {
-    "project_number": "669564501775",
-    "project_id": "vsurvey-68195",
-    "storage_bucket": "vsurvey-68195.firebasestorage.app"
+    "project_number": "482810797939",
+    "project_id": "v-survey-ebbd5",
+    "storage_bucket": "v-survey-ebbd5.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:669564501775:android:5889f2f757e1d4bf14887a",
+        "mobilesdk_app_id": "1:482810797939:android:00e2c360d8649aa4aaaf06",
         "android_client_info": {
-          "package_name": "com.example.survey_person_login_page"
+          "package_name": "com.example.survey_person"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "482810797939-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyCFteSml5LAmDbUcWKz1aNHClETcD4mgQg"
+          "current_key": "AIzaSyAEAhvKDqJiCNJBEsEzyvpixmtC4EtT4-Q"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "482810797939-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

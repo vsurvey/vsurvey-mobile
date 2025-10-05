@@ -1,0 +1,144 @@
+class ClientProfile {
+  final String id;
+  final String companyName;
+  final String industry;
+  final String size;
+  final String phone;
+  final String address;
+  final String? logoUrl;
+  final DateTime createdAt;
+
+  ClientProfile({
+    required this.id,
+    required this.companyName,
+    required this.industry,
+    required this.size,
+    required this.phone,
+    required this.address,
+    this.logoUrl,
+    required this.createdAt,
+  });
+
+  factory ClientProfile.fromMap(Map<String, dynamic> map) {
+    return ClientProfile(
+      id: map['id'],
+      companyName: map['company_name'],
+      industry: map['industry'],
+      size: map['size'],
+      phone: map['phone'],
+      address: map['address'],
+      logoUrl: map['logo_url'],
+      createdAt: map['created_at'].toDate(),
+    );
+  }
+}
+
+class User {
+  final String id;
+  final String email;
+  final String name;
+  final String? phone;
+  final bool isActive;
+  final DateTime createdAt;
+
+  User({
+    required this.id,
+    required this.email,
+    required this.name,
+    this.phone,
+    required this.isActive,
+    required this.createdAt,
+  });
+
+  factory User.fromMap(Map<String, dynamic> map) {
+    return User(
+      id: map['id'],
+      email: map['email'],
+      name: map['name'],
+      phone: map['phone'],
+      isActive: map['is_active'] ?? true,
+      createdAt: map['created_at'].toDate(),
+    );
+  }
+}
+
+class Question {
+  final String id;
+  final String text;
+  final String type; // multiple_choice, text, rating, yes_no
+  final List<String>? options;
+  final DateTime createdAt;
+
+  Question({
+    required this.id,
+    required this.text,
+    required this.type,
+    this.options,
+    required this.createdAt,
+  });
+
+  factory Question.fromMap(Map<String, dynamic> map) {
+    return Question(
+      id: map['id'],
+      text: map['text'],
+      type: map['type'],
+      options: map['options'] != null ? List<String>.from(map['options']) : null,
+      createdAt: map['created_at'].toDate(),
+    );
+  }
+}
+
+class Survey {
+  final String id;
+  final String title;
+  final String? description;
+  final List<String> questionIds;
+  final bool isActive;
+  final DateTime createdAt;
+
+  Survey({
+    required this.id,
+    required this.title,
+    this.description,
+    required this.questionIds,
+    required this.isActive,
+    required this.createdAt,
+  });
+
+  factory Survey.fromMap(Map<String, dynamic> map) {
+    return Survey(
+      id: map['id'],
+      title: map['title'],
+      description: map['description'],
+      questionIds: List<String>.from(map['question_ids'] ?? []),
+      isActive: map['is_active'] ?? true,
+      createdAt: map['created_at'].toDate(),
+    );
+  }
+}
+
+class SurveyAssignment {
+  final String id;
+  final String surveyId;
+  final String userId;
+  final String status; // active, inactive
+  final DateTime assignedAt;
+
+  SurveyAssignment({
+    required this.id,
+    required this.surveyId,
+    required this.userId,
+    required this.status,
+    required this.assignedAt,
+  });
+
+  factory SurveyAssignment.fromMap(Map<String, dynamic> map) {
+    return SurveyAssignment(
+      id: map['id'],
+      surveyId: map['survey_id'],
+      userId: map['user_id'],
+      status: map['status'],
+      assignedAt: map['assigned_at'].toDate(),
+    );
+  }
+}

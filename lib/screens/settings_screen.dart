@@ -34,7 +34,7 @@ class SettingsScreen extends StatelessWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const SurveySetupScreen()),
+                MaterialPageRoute(builder: (context) => const SurveySetupScreen(surveyId: 'default')),
               );
             },
           ),

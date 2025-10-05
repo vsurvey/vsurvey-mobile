@@ -1,10 +1,33 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
 import '../utils/auth_service.dart';
+import '../utils/user_service.dart';
 import 'login_screen.dart';
 
-class ProfileDetailsScreen extends StatelessWidget {
+class ProfileDetailsScreen extends StatefulWidget {
   const ProfileDetailsScreen({super.key});
+
+  @override
+  State<ProfileDetailsScreen> createState() => _ProfileDetailsScreenState();
+}
+
+class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
+  Map<String, String?> userData = {};
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final data = await UserService.getUserData();
+    setState(() {
+      userData = data;
+      isLoading = false;
+    });
+  }
 
   Future<void> _logout(BuildContext context) async {
     await AuthService.signOut();
@@ -20,6 +43,17 @@ class ProfileDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userEmail = AuthService.currentUserEmail;
+    
+    if (isLoading) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Profile'),
+          backgroundColor: AppColors.primaryBlue,
+          foregroundColor: AppColors.white,
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
     
     return Scaffold(
       appBar: AppBar(
@@ -38,7 +72,7 @@ class ProfileDetailsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              userEmail ?? 'User',
+              '${userData['firstName'] ?? ''} ${userData['lastName'] ?? ''}'.trim(),
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -46,20 +80,30 @@ class ProfileDetailsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 32),
-            const ListTile(
-              leading: Icon(Icons.email, color: AppColors.primaryBlue),
-              title: Text('Email'),
-              subtitle: Text('user@example.com'),
+            ListTile(
+              leading: const Icon(Icons.email, color: AppColors.primaryBlue),
+              title: const Text('Email'),
+              subtitle: Text(userEmail ?? 'Not available'),
             ),
-            const ListTile(
-              leading: Icon(Icons.phone, color: AppColors.primaryBlue),
-              title: Text('Phone'),
-              subtitle: Text('+1 234 567 8900'),
+            ListTile(
+              leading: const Icon(Icons.phone, color: AppColors.primaryBlue),
+              title: const Text('Phone'),
+              subtitle: Text(userData['phone'] ?? 'Not available'),
             ),
-            const ListTile(
-              leading: Icon(Icons.location_on, color: AppColors.primaryBlue),
-              title: Text('Location'),
-              subtitle: Text('City, Country'),
+            ListTile(
+              leading: const Icon(Icons.location_on, color: AppColors.primaryBlue),
+              title: const Text('City'),
+              subtitle: Text(userData['city'] ?? 'Not available'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.school, color: AppColors.primaryBlue),
+              title: const Text('Education'),
+              subtitle: Text(userData['education'] ?? 'Not available'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.wc, color: AppColors.primaryBlue),
+              title: const Text('Gender'),
+              subtitle: Text(userData['gender'] ?? 'Not available'),
             ),
             const Spacer(),
             SizedBox(
