@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/admin_models.dart' as models;
 import '../services/firebase_service.dart';
 import '../utils/auth_service.dart';
 import '../utils/user_service.dart';
 import 'login_screen.dart';
-import 'survey_questions_screen.dart';
+import 'survey_setup_first_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,26 +14,56 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // State variables for user name and survey list
   String userName = "User";
   List<models.Survey> surveys = [];
   bool isLoading = true;
   String? errorMessage;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadData();
+    _startAutoRefresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadData(showLoading: false);
+    }
+  }
+
+  void _startAutoRefresh() {
+    // Only auto-refresh every 5 minutes to reduce performance impact
+    _refreshTimer = Timer.periodic(const Duration(minutes: 5), (timer) {
+      if (mounted) {
+        print('Auto-refreshing home data...');
+        _loadData(showLoading: false);
+      }
+    });
   }
 
   // New method to load both user name and surveys
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool showLoading = true}) async {
     if (!mounted) return;
-    setState(() {
-      isLoading = true;
-      errorMessage = null;
-    });
+    
+    if (showLoading) {
+      setState(() {
+        isLoading = true;
+        errorMessage = null;
+      });
+    }
 
     try {
       // Load user's name
@@ -46,11 +77,25 @@ class _HomeScreenState extends State<HomeScreen> {
       if (userId != null && userEmail != null) {
         final surveyData = await FirebaseService.getAssignedSurveys(userId, userEmail);
         if (mounted) {
+          // Check for new surveys
+          final oldCount = surveys.length;
+          final newCount = surveyData.length;
+          
           setState(() {
             userName = name;
             surveys = surveyData;
             isLoading = false;
           });
+          
+          // Show notification for new surveys
+          if (!showLoading && newCount > oldCount) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('${newCount - oldCount} new survey(s) assigned!'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
         }
       } else {
         throw Exception('User data not found.');
@@ -163,7 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => SurveyQuestionsScreen(survey: survey),
+                    builder: (context) => SurveySetupFirstScreen(survey: survey),
                   ),
                 ),
               ),

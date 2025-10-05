@@ -86,8 +86,12 @@ class FirebaseService {
 
       if (userQuery.docs.isNotEmpty) {
         final data = userQuery.docs.first.data();
-        return (data['is_first_time'] == false) ||
-            (data['full_name'] != null && data['full_name'].isNotEmpty);
+        return data['is_profile_complete'] == true &&
+               data['full_name'] != null &&
+               data['phone'] != null &&
+               data['gender'] != null &&
+               data['city'] != null &&
+               data['education'] != null;
       }
       return false;
     } catch (e) {
@@ -153,7 +157,7 @@ class FirebaseService {
         .doc(clientPath.split('/')[2])
         .collection('survey_assignments')
         .where('user_id', isEqualTo: correctUserId)
-        .where('status', isEqualTo: 'active')
+        .where('is_active', isEqualTo: true)
         .get();
 
     List<models.Survey> surveys = [];
@@ -178,67 +182,97 @@ class FirebaseService {
   }
 
   // Get questions for a survey
-  static Future<List<models.Question>> getSurveyQuestions(String surveyId, String clientId) async {
-    final superadminQuery = await _firestore.collection('superadmin').get();
-    String? clientPath;
+  static Future<List<models.Question>> getSurveyQuestions(String surveyId, String userEmail) async {
+    try {
+      final clientPath = await findUserClient(userEmail);
+      if (clientPath == null) throw Exception("Could not find client path for questions");
 
-    for (var superadminDoc in superadminQuery.docs) {
-         final clientDoc = await _firestore.collection('superadmin').doc(superadminDoc.id).collection('clients').doc(clientId).get();
-         if(clientDoc.exists) {
-           clientPath = '${superadminDoc.id}/clients/$clientId';
-           break;
-         }
-    }
+      print('Getting survey questions for surveyId: $surveyId, clientPath: $clientPath');
 
-    if(clientPath == null) throw Exception("Could not find client path for questions");
-
-    final surveyDoc = await _firestore.doc('superadmin/$clientPath/surveys/$surveyId').get();
-    
-    if (!surveyDoc.exists) return [];
-    
-    final questionIds = List<String>.from(surveyDoc.data()!['question_ids'] ?? []);
-    List<models.Question> questions = [];
-    
-    for (String questionId in questionIds) {
-      final questionDoc = await _firestore.doc('superadmin/$clientPath/questions/$questionId').get();
+      final surveyDoc = await _firestore
+          .collection('superadmin')
+          .doc(clientPath.split('/')[0])
+          .collection('clients')
+          .doc(clientPath.split('/')[2])
+          .collection('surveys')
+          .doc(surveyId)
+          .get();
       
-      if (questionDoc.exists) {
-        final questionData = questionDoc.data()!;
-        questionData['id'] = questionDoc.id;
-        questions.add(models.Question.fromMap(questionData));
+      if (!surveyDoc.exists) {
+        print('Survey document not found');
+        return [];
       }
+      
+      final surveyData = surveyDoc.data()!;
+      print('Survey data: $surveyData');
+      
+      final questionIds = List<String>.from(surveyData['question_ids'] ?? []);
+      print('Question IDs: $questionIds');
+      
+      List<models.Question> questions = [];
+      
+      for (String questionId in questionIds) {
+        final questionDoc = await _firestore
+            .collection('superadmin')
+            .doc(clientPath.split('/')[0])
+            .collection('clients')
+            .doc(clientPath.split('/')[2])
+            .collection('questions')
+            .doc(questionId)
+            .get();
+        
+        if (questionDoc.exists) {
+          final questionData = questionDoc.data()!;
+          questionData['id'] = questionDoc.id;
+          print('Question data: $questionData');
+          questions.add(models.Question.fromMap(questionData));
+        } else {
+          print('Question not found: $questionId');
+        }
+      }
+      
+      print('Total questions loaded: ${questions.length}');
+      return questions;
+    } catch (e) {
+      print('Error in getSurveyQuestions: $e');
+      throw e;
     }
-    
-    return questions;
   }
 
-  // Submit survey response
+  // Submit survey response with location data
   static Future<void> submitSurveyResponse({
     required String surveyId,
     required String userId,
-    required String clientId,
-    required Map<String, dynamic> responses,
+    required String userEmail,
+    required Map<String, dynamic> answers,
+    required String constitution,
+    required String area,
+    required int boothNumber,
+    required GeoPoint geoCode,
   }) async {
-
-    final superadminQuery = await _firestore.collection('superadmin').get();
-    String? clientPath;
-    for (var superadminDoc in superadminQuery.docs) {
-         final clientDoc = await _firestore.collection('superadmin').doc(superadminDoc.id).collection('clients').doc(clientId).get();
-         if(clientDoc.exists) {
-           clientPath = '${superadminDoc.id}/clients/$clientId';
-           break;
-         }
-    }
-    if(clientPath == null) throw Exception("Could not find client path for response submission");
+    final clientPath = await findUserClient(userEmail);
+    if (clientPath == null) throw Exception("Could not find client path for response submission");
 
     final responseData = {
-      'user_id': userId,
-      'survey_id': surveyId,
-      'responses': responses,
-      'submitted_at': FieldValue.serverTimestamp(),
+      'answers': answers,
+      'area': area,
+      'boothNumber': boothNumber,
+      'constitution': constitution,
+      'geoCode': geoCode,
+      'submittedAt': FieldValue.serverTimestamp(),
+      'userId': userId,
     };
 
-    await _firestore.collection('superadmin/$clientPath/survey_responses').add(responseData);
+    // Store in surveys/{surveyId}/responses/{responseId}
+    await _firestore
+        .collection('superadmin')
+        .doc(clientPath.split('/')[0])
+        .collection('clients')
+        .doc(clientPath.split('/')[2])
+        .collection('surveys')
+        .doc(surveyId)
+        .collection('responses')
+        .add(responseData);
   }
 
   static Future<void> signOut() async {

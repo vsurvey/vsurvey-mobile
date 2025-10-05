@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:geolocator/geolocator.dart';
 import '../models/admin_models.dart' as models;
 import '../services/firebase_service.dart';
-import '../utils/auth_service.dart';
 import '../utils/user_service.dart';
 
 class SurveyQuestionsScreen extends StatefulWidget {
   final models.Survey survey;
+  final String constitution;
+  final String area;
+  final int boothNumber;
 
   const SurveyQuestionsScreen({
     super.key,
     required this.survey,
+    required this.constitution,
+    required this.area,
+    required this.boothNumber,
   });
 
   @override
@@ -17,27 +24,96 @@ class SurveyQuestionsScreen extends StatefulWidget {
 }
 
 class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
-  final PageController _pageController = PageController();
-  
   List<models.Question> questions = [];
   Map<String, dynamic> responses = {};
-  int currentQuestionIndex = 0;
   bool isLoading = true;
   bool isSubmitting = false;
+  Position? _currentPosition;
+  
+  // Editable survey settings
+  late String constitution;
+  late String area;
+  late int boothNumber;
 
   @override
   void initState() {
     super.initState();
+    constitution = widget.constitution;
+    area = widget.area;
+    boothNumber = widget.boothNumber;
     _loadQuestions();
+    _getCurrentLocation();
+  }
+
+  Future<void> _getCurrentLocation() async {
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        _showLocationDialog();
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          _showLocationDialog();
+          return;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        _showLocationDialog();
+        return;
+      }
+
+      _currentPosition = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+      print('Location obtained: ${_currentPosition?.latitude}, ${_currentPosition?.longitude}');
+    } catch (e) {
+      print('Error getting location: $e');
+      _showLocationDialog();
+    }
+  }
+
+  void _showLocationDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Location Access'),
+        content: const Text('Please enable location services to continue with the survey.'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _getCurrentLocation();
+            },
+            child: const Text('Retry'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Continue without location'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadQuestions() async {
     try {
-      final data = await FirebaseService.getSurveyQuestions(widget.survey.id, AuthService.clientId);
-      setState(() {
-        questions = data;
-        isLoading = false;
-      });
+      final userData = await UserService.getUserData();
+      final userEmail = userData['email'];
+      
+      if (userEmail != null) {
+        final data = await FirebaseService.getSurveyQuestions(widget.survey.id, userEmail);
+        setState(() {
+          questions = data;
+          isLoading = false;
+        });
+      } else {
+        throw Exception('User email not found');
+      }
     } catch (e) {
       setState(() => isLoading = false);
       if (mounted) {
@@ -48,43 +124,104 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
     }
   }
 
-  void _nextQuestion() {
-    if (currentQuestionIndex < questions.length - 1) {
-      setState(() => currentQuestionIndex++);
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-    }
-  }
+  Future<void> _showSettingsDialog() async {
+    final constitutionController = TextEditingController(text: constitution);
+    final areaController = TextEditingController(text: area);
+    final boothController = TextEditingController(text: boothNumber.toString());
 
-  void _previousQuestion() {
-    if (currentQuestionIndex > 0) {
-      setState(() => currentQuestionIndex--);
-      _pageController.previousPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Survey Settings'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: constitutionController,
+                decoration: const InputDecoration(labelText: 'Constitution'),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: areaController,
+                decoration: const InputDecoration(labelText: 'Area'),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: boothController,
+                decoration: const InputDecoration(labelText: 'Booth Number'),
+                keyboardType: TextInputType.number,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, {
+              'constitution': constitutionController.text,
+              'area': areaController.text,
+              'boothNumber': int.tryParse(boothController.text) ?? 0,
+            }),
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null) {
+      setState(() {
+        constitution = result['constitution'];
+        area = result['area'];
+        boothNumber = result['boothNumber'];
+      });
     }
   }
 
   Future<void> _submitSurvey() async {
     if (isSubmitting) return;
     
+    // Check if all questions are answered
+    for (var question in questions) {
+      if (!responses.containsKey(question.id) || responses[question.id] == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Please answer: ${question.text}')),
+        );
+        return;
+      }
+    }
+    
     setState(() => isSubmitting = true);
     
     try {
-      final userId = await UserService.getUserId();
-      if (userId != null) {
+      final userData = await UserService.getUserData();
+      final userId = userData['id'];
+      final userEmail = userData['email'];
+
+      if (userId != null && userEmail != null) {
         await FirebaseService.submitSurveyResponse(
           surveyId: widget.survey.id,
           userId: userId,
-          clientId: AuthService.clientId,
-          responses: responses,
+          userEmail: userEmail,
+          answers: responses,
+          constitution: constitution,
+          area: area,
+          boothNumber: boothNumber,
+          geoCode: GeoPoint(
+            _currentPosition?.latitude ?? 0.0,
+            _currentPosition?.longitude ?? 0.0,
+          ),
         );
         
         if (mounted) {
-          Navigator.pop(context);
+          // Clear responses for next survey
+          setState(() {
+            responses.clear();
+          });
+          
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Survey submitted successfully!'),
@@ -105,6 +242,30 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
     } finally {
       setState(() => isSubmitting = false);
     }
+  }
+
+  void _stopSurvey() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Stop Survey'),
+        content: const Text('Are you sure you want to stop the survey? All unsaved responses will be lost.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.pop(context); // Go back to setup
+              Navigator.pop(context); // Go back to survey list
+            },
+            child: const Text('Stop'),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildQuestionWidget(models.Question question) {
@@ -152,7 +313,7 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
       case 'rating':
         return Column(
           children: [
-            Text('Rate from 1 to 5'),
+            const Text('Rate from 1 to 5'),
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -210,49 +371,61 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
         title: Text(widget.survey.title),
         backgroundColor: Colors.blue.shade600,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: _showSettingsDialog,
+            tooltip: 'Survey Settings',
+          ),
+        ],
       ),
       body: Column(
         children: [
-          LinearProgressIndicator(
-            value: (currentQuestionIndex + 1) / questions.length,
-            backgroundColor: Colors.grey.shade300,
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.blue.shade600),
+          // Survey info header
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            color: Colors.blue.shade50,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Constitution: $constitution', style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text('Area: $area'),
+                Text('Booth: $boothNumber'),
+              ],
+            ),
           ),
+          // Questions list
           Expanded(
-            child: PageView.builder(
-              controller: _pageController,
-              onPageChanged: (index) => setState(() => currentQuestionIndex = index),
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
               itemCount: questions.length,
               itemBuilder: (context, index) {
                 final question = questions[index];
-                return Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Question ${index + 1} of ${questions.length}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey.shade600,
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Q${index + 1}. ${question.text}',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        question.text,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Expanded(child: _buildQuestionWidget(question)),
-                    ],
+                        const SizedBox(height: 16),
+                        _buildQuestionWidget(question),
+                      ],
+                    ),
                   ),
                 );
               },
             ),
           ),
+          // Bottom buttons
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -266,31 +439,33 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
               ],
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                ElevatedButton(
-                  onPressed: currentQuestionIndex > 0 ? _previousQuestion : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.grey.shade300,
-                    foregroundColor: Colors.black,
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _stopSurvey,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('Stop Survey'),
                   ),
-                  child: const Text('Previous'),
                 ),
-                ElevatedButton(
-                  onPressed: isSubmitting ? null : (
-                    currentQuestionIndex < questions.length - 1 ? _nextQuestion : _submitSurvey
+                const SizedBox(width: 16),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: isSubmitting ? null : _submitSurvey,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: isSubmitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Submit Survey'),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue.shade600,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: isSubmitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(currentQuestionIndex < questions.length - 1 ? 'Next' : 'Submit'),
                 ),
               ],
             ),

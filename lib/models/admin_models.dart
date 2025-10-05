@@ -38,7 +38,12 @@ class User {
   final String email;
   final String name;
   final String? phone;
+  final String? profilePhoto;
+  final String? gender;
+  final String? city;
+  final String? education;
   final bool isActive;
+  final bool isProfileComplete;
   final DateTime createdAt;
 
   User({
@@ -46,7 +51,12 @@ class User {
     required this.email,
     required this.name,
     this.phone,
+    this.profilePhoto,
+    this.gender,
+    this.city,
+    this.education,
     required this.isActive,
+    required this.isProfileComplete,
     required this.createdAt,
   });
 
@@ -54,9 +64,14 @@ class User {
     return User(
       id: map['id'],
       email: map['email'],
-      name: map['name'],
+      name: map['full_name'] ?? map['name'] ?? '',
       phone: map['phone'],
+      profilePhoto: map['profile_photo'],
+      gender: map['gender'],
+      city: map['city'],
+      education: map['education'],
       isActive: map['is_active'] ?? true,
+      isProfileComplete: map['is_profile_complete'] ?? false,
       createdAt: map['created_at'].toDate(),
     );
   }
@@ -80,9 +95,11 @@ class Question {
   factory Question.fromMap(Map<String, dynamic> map) {
     return Question(
       id: map['id'],
-      text: map['text'],
-      type: map['type'],
-      options: map['options'] != null ? List<String>.from(map['options']) : null,
+      text: map['question_text'] ?? map['text'] ?? '',
+      type: map['response_type'] ?? map['type'] ?? 'text',
+      options: map['options'] != null && (map['options'] as List).isNotEmpty 
+          ? List<String>.from(map['options']) 
+          : null,
       createdAt: map['created_at'].toDate(),
     );
   }

@@ -27,17 +27,14 @@ class SettingsScreen extends StatelessWidget {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.poll, color: AppColors.primaryBlue),
-            title: const Text('Survey Settings'),
-            trailing: const Icon(Icons.arrow_forward_ios),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const SurveySetupScreen(surveyId: 'default')),
-              );
-            },
-          ),
+          // ListTile(
+          //   leading: const Icon(Icons.poll, color: AppColors.primaryBlue),
+          //   title: const Text('Survey Settings'),
+          //   trailing: const Icon(Icons.arrow_forward_ios),
+          //   onTap: () {
+          //     // Survey setup is now part of survey submission flow
+          //   },
+          // ),
           // const ListTile(
           //   leading: Icon(Icons.notifications, color: AppColors.primaryBlue),
           //   title: Text('Notifications'),

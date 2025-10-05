@@ -1,9 +1,11 @@
+import 'dart:async';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/admin_models.dart' as models;
 import '../services/firebase_service.dart';
 import '../utils/auth_service.dart';
 import '../utils/user_service.dart';
-import 'survey_questions_screen.dart';
+import 'survey_setup_first_screen.dart';
 
 class SurveyListScreen extends StatefulWidget {
   const SurveyListScreen({super.key});
@@ -12,47 +14,92 @@ class SurveyListScreen extends StatefulWidget {
   State<SurveyListScreen> createState() => _SurveyListScreenState();
 }
 
-class _SurveyListScreenState extends State<SurveyListScreen> {
+class _SurveyListScreenState extends State<SurveyListScreen> with WidgetsBindingObserver {
   List<models.Survey> surveys = [];
   bool isLoading = true;
   String? errorMessage;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadSurveys();
+    _startAutoRefresh();
   }
 
-  Future<void> _loadSurveys() async {
-    // Ensure the widget is still mounted before proceeding.
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadSurveys(); // Refresh when app comes to foreground
+    }
+  }
+
+  void _startAutoRefresh() {
+    // Only auto-refresh every 5 minutes to reduce performance impact
+    _refreshTimer = Timer.periodic(const Duration(minutes: 5), (timer) {
+      if (mounted) {
+        print('Auto-refreshing surveys...');
+        _loadSurveys(showLoading: false);
+      }
+    });
+  }
+
+  Future<void> _loadSurveys({bool showLoading = true}) async {
     if (!mounted) return;
 
-    setState(() {
-      isLoading = true;
-      errorMessage = null;
-    });
+    if (showLoading) {
+      setState(() {
+        isLoading = true;
+        errorMessage = null;
+      });
+    }
 
     try {
       final userData = await UserService.getUserData();
       final userId = userData['id'];
       final userEmail = userData['email'];
 
-      print('🚀 Loading surveys for user: $userEmail, with stored ID: $userId');
-
       if (userId != null && userEmail != null) {
         final data = await FirebaseService.getAssignedSurveys(userId, userEmail);
-        print('✅ Query successful! Found ${data.length} surveys.');
+        print('📊 Survey refresh: Found ${data.length} surveys (was ${surveys.length})');
+        
         if (mounted) {
+          // Check if new surveys were added
+          final oldCount = surveys.length;
+          final newCount = data.length;
+          
           setState(() {
             surveys = data;
             isLoading = false;
           });
+          
+          // Show notification if new surveys found
+          if (!showLoading && newCount > oldCount) {
+            print('🎉 New surveys detected: ${newCount - oldCount}');
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('${newCount - oldCount} new survey(s) assigned!'),
+                backgroundColor: Colors.green,
+                action: SnackBarAction(
+                  label: 'View',
+                  onPressed: () {},
+                ),
+              ),
+            );
+          }
         }
       } else {
         throw Exception('User ID or Email not found in local storage.');
       }
     } catch (e) {
-      print('❌ Error loading surveys: ${e.toString()}');
       if (mounted) {
         setState(() {
           errorMessage = 'Failed to load surveys: ${e.toString()}';
@@ -69,8 +116,27 @@ class _SurveyListScreenState extends State<SurveyListScreen> {
         title: const Text('Assigned Surveys'),
         backgroundColor: Colors.blue.shade600,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () => _loadSurveys(),
+            tooltip: 'Refresh Surveys',
+          ),
+        ],
       ),
-      body: _buildBody(),
+      body: RefreshIndicator(
+        onRefresh: () => _loadSurveys(),
+        child: _buildBody(),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          print('Manual refresh triggered');
+          _loadSurveys();
+        },
+        backgroundColor: Colors.blue.shade600,
+        child: const Icon(Icons.refresh, color: Colors.white),
+        tooltip: 'Refresh Surveys',
+      ),
     );
   }
 
@@ -164,7 +230,7 @@ class _SurveyListScreenState extends State<SurveyListScreen> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => SurveyQuestionsScreen(survey: survey),
+                  builder: (context) => SurveySetupFirstScreen(survey: survey),
                 ),
               ),
             ),

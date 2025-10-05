@@ -5,7 +5,7 @@ import '../services/firebase_service.dart';
 import '../utils/user_service.dart';
 import 'home_screen.dart';
 import 'settings_screen.dart';
-import 'survey_questions_screen.dart';
+import 'survey_setup_first_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -157,7 +157,7 @@ class _SurveyListTabState extends State<_SurveyListTab> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => SurveyQuestionsScreen(survey: survey),
+                  builder: (context) => SurveySetupFirstScreen(survey: survey),
                 ),
               ),
             ),

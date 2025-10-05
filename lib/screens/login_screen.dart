@@ -4,7 +4,7 @@ import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../constants/colors.dart';
 import 'main_navigation_screen.dart';
-import 'user_details_screen.dart';
+import 'profile_completion_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -49,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
           } else {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => UserDetailsScreen(email: userEmail)),
+              MaterialPageRoute(builder: (context) => const ProfileCompletionScreen()),
             );
           }
         }
