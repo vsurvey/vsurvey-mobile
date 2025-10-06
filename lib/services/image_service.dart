@@ -1,47 +1,41 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
 class ImageService {
+  // MODIFIED: Returns a raw base64 string.
   static Future<String?> pickAndConvertImage() async {
     try {
-      print('Starting image picker...');
-      
-      // Pick image file
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.image,
-        allowMultiple: false,
         withData: true,
       );
 
       if (result != null && result.files.isNotEmpty) {
-        PlatformFile file = result.files.first;
-        Uint8List? fileBytes = file.bytes;
-        String fileName = file.name;
-        
-        print('File selected: $fileName, size: ${fileBytes?.length} bytes');
-
+        Uint8List? fileBytes = result.files.first.bytes;
         if (fileBytes != null) {
-          // Check file size (limit to 2MB)
-          if (fileBytes.length > 2 * 1024 * 1024) {
+          if (fileBytes.length > 2 * 1024 * 1024) { // 2MB limit
             throw Exception('Image size must be less than 2MB');
           }
-          
-          // Convert to base64 data URL
-          String base64String = base64Encode(fileBytes);
-          String fileExtension = fileName.split('.').last.toLowerCase();
-          String dataUrl = 'data:image/$fileExtension;base64,$base64String';
-          
-          print('Image converted to data URL, length: ${dataUrl.length}');
-          return dataUrl;
+          return base64Encode(fileBytes);
         }
       }
-      
-      print('No file selected');
       return null;
     } catch (e) {
-      print('Error picking image: $e');
       throw Exception('Failed to select image: ${e.toString()}');
+    }
+  }
+
+  // NEW: Helper function to decode a base64 string into an ImageProvider.
+  static ImageProvider? decodeBase64Image(String? base64String) {
+    if (base64String == null || base64String.isEmpty) {
+      return null;
+    }
+    try {
+      return MemoryImage(base64Decode(base64String));
+    } catch (e) {
+      return null;
     }
   }
 }

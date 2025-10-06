@@ -3,6 +3,7 @@ import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../models/admin_models.dart' as models;
 import 'survey_questions_screen.dart';
+import '../constants/colors.dart';
 
 class SurveySetupFirstScreen extends StatefulWidget {
   final models.Survey survey;
@@ -22,11 +23,30 @@ class _SurveySetupFirstScreenState extends State<SurveySetupFirstScreen> {
   final _areaController = TextEditingController();
   final _constitutionController = TextEditingController();
 
+  // A sample list of constituencies in Tamil Nadu for the searchable dialog.
   final List<String> _constitutions = [
-    'Alangulam', 'Alandur', 'Alanganallur', 'Alathur', 'Ambur', 'Anavatti', 'Andipatti', 'Anna Nagar',
+    'Alangulam', 'Alandur', 'Alanganallur', 'Alathur', 'Ambur', 'Anaimalai', 'Andipatti', 'Anna Nagar',
     'Annur', 'Arakkonam', 'Arani', 'Aranthangi', 'Arcot', 'Ariyalur', 'Aruppukkottai', 'Attur',
     'Avanashi', 'Avadi', 'Bargur', 'Bhavani', 'Bodinayakanur', 'Bhuvanagiri', 'Budalur', 'Chepauk-Thiruvallikeni',
-    'Cheranmahadevi', 'Chennai Central', 'Chennai North', 'Chennai South', 'Chengalpattu', 'Cheyyar', 'Chidambaram',
+    'Cheranmahadevi', 'Cheyyar', 'Chidambaram', 'Coimbatore (North)', 'Coimbatore (South)', 'Cuddalore',
+    'Dharapuram', 'Dharmapuri', 'Dindigul', 'Erode (East)', 'Erode (West)', 'Gandharvakottai', 'Gingee',
+    'Gudalur', 'Gudiyatham', 'Harur', 'Hosur', 'Jayankondam', 'Jolarpet', 'Kadayanallur', 'Kallakurichi',
+    'Kancheepuram', 'Kangayam', 'Kanyakumari', 'Karaikudi', 'Karur', 'Katpadi', 'Kilpennathur', 'Kilvelur',
+    'Kovilpatti', 'Krishnagiri', 'Kulithalai', 'Kumbakonam', 'Madhavaram', 'Madurai (Central)', 'Madurai (East)',
+    'Madurai (North)', 'Madurai (South)', 'Madurai (West)', 'Madurantakam', 'Manachanallur', 'Manamadurai',
+    'Mannargudi', 'Mayiladuthurai', 'Mettupalayam', 'Mettur', 'Mylapore', 'Nagapattinam', 'Nagercoil',
+    'Namakkal', 'Nanguneri', 'Nannilam', 'Natham', 'Oddanchatram', 'Omalur', 'Orathanadu', 'Palacode', 'Palani',
+    'Palladam', 'Pallavaram', 'Papanasam', 'Pattukkottai', 'Perambalur', 'Peravurani', 'Pollachi', 'Polur',
+    'Ponneri', 'Poompuhar', 'Pudukkottai', 'Rajapalayam', 'Ramanathapuram', 'Ranipet', 'Rasipuram',
+    'Saidapet', 'Salem (North)', 'Salem (South)', 'Salem (West)', 'Sankarankoil', 'Sankari', 'Sathyamangalam',
+    'Sivaganga', 'Sivakasi', 'Sriperumbudur', 'Srivilliputhur', 'Tambaram', 'Thanjavur', 'Thirumangalam',
+    'Thirumayam', 'Thirunavalur', 'Thiruparankundram', 'Thiruporur', 'Thiruthuraipoondi', 'Thiruvadanai',
+    'Thiruvarur', 'Thiruvattar', 'Thiruvottiyur', 'Thoothukudi', 'Tindivanam', 'Tiruchendur', 'Tiruchengode',
+    'Tiruchirappalli (East)', 'Tiruchirappalli (West)', 'Tirukoilur', 'Tirunelveli', 'Tirupattur',
+    'Tiruppur (North)', 'Tiruppur (South)', 'Tiruttani', 'Tiruvallur', 'Tiruverumbur', 'Udhagamandalam',
+    'Udumalaipettai', 'Ulundurpettai', 'Usilampatti', 'Uthangarai', 'Uthiramerur', 'Vaniyambadi', 'Vedasandur',
+    'Vedaranyam', 'Velachery', 'Vellore', 'Veerapandi', 'Vikravandi', 'Vilathikulam', 'Villivakkam',
+    'Viluppuram', 'Virudhachalam', 'Virudhunagar', 'Yercaud',
   ];
 
   @override
@@ -73,10 +93,12 @@ class _SurveySetupFirstScreenState extends State<SurveySetupFirstScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Setup - ${widget.survey.title}'),
-        backgroundColor: Colors.blue.shade600,
-        foregroundColor: Colors.white,
+        title: Text('Setup Survey', style: Theme.of(context).textTheme.titleLarge),
+        backgroundColor: AppColors.white,
+        foregroundColor: AppColors.textDark,
+        elevation: 0,
       ),
+      backgroundColor: AppColors.white,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(
@@ -85,26 +107,29 @@ class _SurveySetupFirstScreenState extends State<SurveySetupFirstScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Survey Location Setup',
+                widget.survey.title,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                      fontWeight: FontWeight.bold,
+                    ),
               ),
               const SizedBox(height: 8),
               const Text(
-                'Please configure the survey location details before starting.',
-                style: TextStyle(color: Colors.grey),
+                'Please provide the survey location details before you proceed.',
+                style: TextStyle(color: AppColors.textLight, fontSize: 16),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 40),
               TextFormField(
                 controller: _constitutionController,
                 readOnly: true,
                 decoration: InputDecoration(
                   labelText: 'Constitution *',
-                  prefixIcon: const Icon(Icons.account_balance),
-                  suffixIcon: const Icon(Icons.search),
+                  prefixIcon: const Icon(Icons.account_balance_outlined, color: AppColors.textLight),
+                  suffixIcon: const Icon(Icons.search, color: AppColors.textLight),
+                  filled: true,
+                  fillColor: AppColors.background,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
                   ),
                 ),
                 onTap: _showConstitutionSearch,
@@ -114,19 +139,19 @@ class _SurveySetupFirstScreenState extends State<SurveySetupFirstScreen> {
               const SizedBox(height: 16),
               CustomTextField(
                 controller: _areaController,
-                labelText: 'Area *',
-                prefixIcon: Icons.location_on,
+                labelText: 'Area / City *',
+                prefixIcon: Icons.location_on_outlined,
                 validator: (value) =>
-                    value?.isEmpty == true ? 'Area is required' : null,
+                    value?.isEmpty == true ? 'Area or City is required' : null,
               ),
               const SizedBox(height: 16),
               CustomTextField(
                 controller: _boothController,
                 labelText: 'Booth Number',
-                prefixIcon: Icons.how_to_vote,
+                prefixIcon: Icons.how_to_vote_outlined,
                 keyboardType: TextInputType.number,
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 40),
               CustomButton(
                 text: 'Start Survey',
                 onPressed: _startSurvey,
@@ -150,18 +175,26 @@ class _SearchableDialog extends StatefulWidget {
 }
 
 class _SearchableDialogState extends State<_SearchableDialog> {
-  String _query = '';
   late List<String> _filteredItems;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _filteredItems = widget.items;
+    _searchController.addListener(() {
+      _filterItems(_searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _filterItems(String query) {
     setState(() {
-      _query = query;
       _filteredItems = widget.items
           .where((item) => item.toLowerCase().contains(query.toLowerCase()))
           .toList();
@@ -171,6 +204,7 @@ class _SearchableDialogState extends State<_SearchableDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(widget.title),
       content: SizedBox(
         width: double.maxFinite,
@@ -178,15 +212,19 @@ class _SearchableDialogState extends State<_SearchableDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-              onChanged: _filterItems,
-              decoration: const InputDecoration(
+              controller: _searchController,
+              decoration: InputDecoration(
                 labelText: 'Search',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
             const SizedBox(height: 16),
             Expanded(
               child: ListView.builder(
+                shrinkWrap: true,
                 itemCount: _filteredItems.length,
                 itemBuilder: (context, index) {
                   final item = _filteredItems[index];

@@ -26,6 +26,28 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  // NEW: A reusable function to show an error dialog.
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: const Text('Authentication Failed'),
+        content: Text(message),
+        actions: <Widget>[
+          TextButton(
+            child: const Text('Okay'),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+            },
+          )
+        ],
+      ),
+    );
+  }
+
   Future<void> _handleAuth() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -55,10 +77,9 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
     } catch (e) {
+      // MODIFIED: Replaced the SnackBar with the new error dialog.
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}')),
-        );
+        _showErrorDialog('Invalid credentials. Please check your email and password.');
       }
     }
 
@@ -67,31 +88,38 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // ... UI Code remains the same
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 60),
-                const Icon(Icons.assignment, size: 80, color: AppColors.primaryBlue),
-                const SizedBox(height: 24),
-                const Text('Welcome Back', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textDark), textAlign: TextAlign.center),
+                Text(
+                  'Welcome Back',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
                 const SizedBox(height: 8),
-                const Text('Sign in to continue', style: TextStyle(fontSize: 16, color: AppColors.textLight), textAlign: TextAlign.center),
-                const SizedBox(height: 48),
+                Text(
+                  'Sign in to continue your journey',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 60),
                 CustomTextField(
                   controller: _emailController,
                   labelText: 'Email',
-                  prefixIcon: Icons.email,
+                  prefixIcon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
                   validator: (value) {
-                    if (value!.isEmpty) return 'Email is required';
+                    if (value == null || value.isEmpty) return 'Email is required';
                     if (!value.contains('@')) return 'Enter a valid email';
                     return null;
                   },
@@ -100,15 +128,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 CustomTextField(
                   controller: _passwordController,
                   labelText: 'Password',
-                  prefixIcon: Icons.lock,
+                  prefixIcon: Icons.lock_outline,
                   obscureText: true,
                   validator: (value) {
-                    if (value!.isEmpty) return 'Password is required';
+                    if (value == null || value.isEmpty) return 'Password is required';
                     if (value.length < 6) return 'Password must be at least 6 characters';
                     return null;
                   },
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 40),
                 CustomButton(
                   text: 'Sign In',
                   onPressed: _handleAuth,

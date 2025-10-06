@@ -6,6 +6,7 @@ import '../utils/auth_service.dart';
 import '../utils/user_service.dart';
 import 'login_screen.dart';
 import 'survey_setup_first_screen.dart';
+import '../constants/colors.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -15,12 +16,13 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  // State variables for user name and survey list
   String userName = "User";
   List<models.Survey> surveys = [];
+  List<models.Survey> filteredSurveys = [];
   bool isLoading = true;
   String? errorMessage;
   Timer? _refreshTimer;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -28,12 +30,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _loadData();
     _startAutoRefresh();
+    _searchController.addListener(_filterSurveys);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -45,19 +49,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _startAutoRefresh() {
-    // Only auto-refresh every 5 minutes to reduce performance impact
     _refreshTimer = Timer.periodic(const Duration(minutes: 5), (timer) {
       if (mounted) {
-        print('Auto-refreshing home data...');
         _loadData(showLoading: false);
       }
     });
   }
 
-  // New method to load both user name and surveys
   Future<void> _loadData({bool showLoading = true}) async {
     if (!mounted) return;
-    
+
     if (showLoading) {
       setState(() {
         isLoading = true;
@@ -66,10 +67,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     try {
-      // Load user's name
       final name = await UserService.getUserName();
-      
-      // Load assigned surveys
       final userData = await UserService.getUserData();
       final userId = userData['id'];
       final userEmail = userData['email'];
@@ -77,25 +75,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (userId != null && userEmail != null) {
         final surveyData = await FirebaseService.getAssignedSurveys(userId, userEmail);
         if (mounted) {
-          // Check for new surveys
-          final oldCount = surveys.length;
-          final newCount = surveyData.length;
-          
           setState(() {
             userName = name;
             surveys = surveyData;
+            filteredSurveys = surveyData;
             isLoading = false;
           });
-          
-          // Show notification for new surveys
-          if (!showLoading && newCount > oldCount) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('${newCount - oldCount} new survey(s) assigned!'),
-                backgroundColor: Colors.green,
-              ),
-            );
-          }
         }
       } else {
         throw Exception('User data not found.');
@@ -108,6 +93,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         });
       }
     }
+  }
+
+  void _filterSurveys() {
+    final query = _searchController.text.toLowerCase();
+    setState(() {
+      filteredSurveys = surveys.where((survey) {
+        return survey.title.toLowerCase().contains(query);
+      }).toList();
+    });
   }
 
   Future<void> _logout(BuildContext context) async {
@@ -125,42 +119,61 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Survey App'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => _logout(context),
-            tooltip: 'Logout',
-          ),
-        ],
-        backgroundColor: Colors.blue.shade600,
-        foregroundColor: Colors.white,
+        toolbarHeight: 0,
+        backgroundColor: AppColors.white,
+        elevation: 0,
       ),
+      backgroundColor: AppColors.white,
       body: RefreshIndicator(
         onRefresh: _loadData,
         child: CustomScrollView(
           slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  'Hello $userName',
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
+            SliverAppBar(
+              pinned: true,
+              backgroundColor: AppColors.white,
+              elevation: 0,
+              title: Text(
+                'Hello, $userName',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textDark,
+                    ),
+              ),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.logout, color: AppColors.textDark),
+                  onPressed: () => _logout(context),
+                  tooltip: 'Logout',
+                ),
+              ],
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(70.0),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Search surveys...',
+                      prefixIcon: const Icon(Icons.search, color: AppColors.textLight),
+                      filled: true,
+                      fillColor: AppColors.background,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-            _buildSurveyList(),
+            _buildBody(),
           ],
         ),
       ),
     );
   }
 
-  // Widget to build the body content based on state
-  Widget _buildSurveyList() {
+  Widget _buildBody() {
     if (isLoading) {
       return const SliverFillRemaining(
         child: Center(child: CircularProgressIndicator()),
@@ -169,9 +182,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (errorMessage != null) {
       return SliverFillRemaining(
-        child: Center(
-          child: Text('Error: $errorMessage'),
-        ),
+        child: Center(child: Text('Error: $errorMessage')),
       );
     }
 
@@ -186,25 +197,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
 
-    // Display the list of surveys
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      padding: const EdgeInsets.all(16.0),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
           (context, index) {
-            final survey = surveys[index];
+            final survey = filteredSurveys[index];
             return Card(
-              margin: const EdgeInsets.only(bottom: 12),
+              elevation: 4,
+              shadowColor: Colors.grey.withOpacity(0.2),
+              margin: const EdgeInsets.only(bottom: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: ListTile(
-                leading: const Icon(Icons.quiz, color: Colors.blue),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                leading: const Icon(Icons.article_outlined, color: AppColors.primaryBlue, size: 36),
                 title: Text(
                   survey.title,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
-                subtitle: survey.description != null
-                    ? Text(survey.description!)
+                subtitle: survey.description != null && survey.description!.isNotEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 4.0),
+                        child: Text(
+                          survey.description!,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      )
                     : null,
-                trailing: const Icon(Icons.arrow_forward_ios),
+                trailing: const Icon(Icons.arrow_forward_ios, color: AppColors.primaryBlue),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -214,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             );
           },
-          childCount: surveys.length,
+          childCount: filteredSurveys.length,
         ),
       ),
     );

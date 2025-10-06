@@ -6,6 +6,8 @@ class UserService {
   static const String _nameKey = 'name';
   static const String _emailKey = 'email';
   static const String _phoneKey = 'phone';
+  // NEW: Key for storing the local profile photo
+  static const String _profilePhotoKey = 'profile_photo_base64';
 
   static Future<void> saveUserData(models.User user) async {
     final prefs = await SharedPreferences.getInstance();
@@ -13,6 +15,22 @@ class UserService {
     await prefs.setString(_nameKey, user.name);
     await prefs.setString(_emailKey, user.email);
     await prefs.setString(_phoneKey, user.phone ?? '');
+    // Don't overwrite a local photo when saving other user data
+    if (user.profilePhoto != null && user.profilePhoto!.isNotEmpty) {
+      await prefs.setString(_profilePhotoKey, ''); // Clear local if network one exists
+    }
+  }
+
+  // NEW: Method to save the base64 photo string
+  static Future<void> saveProfilePhoto(String base64String) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_profilePhotoKey, base64String);
+  }
+
+  // NEW: Method to get the base64 photo string
+  static Future<String?> getProfilePhoto() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_profilePhotoKey);
   }
 
   static Future<Map<String, String?>> getUserData() async {
@@ -41,5 +59,6 @@ class UserService {
     await prefs.remove(_nameKey);
     await prefs.remove(_emailKey);
     await prefs.remove(_phoneKey);
+    await prefs.remove(_profilePhotoKey); // Clear photo on logout
   }
 }

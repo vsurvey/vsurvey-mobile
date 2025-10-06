@@ -7,6 +7,7 @@ import '../services/image_service.dart';
 import '../utils/auth_service.dart';
 import '../utils/user_service.dart';
 import 'main_navigation_screen.dart';
+import '../constants/colors.dart';
 
 class ProfileCompletionScreen extends StatefulWidget {
   const ProfileCompletionScreen({super.key});
@@ -20,7 +21,7 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _cityController = TextEditingController();
-  
+
   String? _selectedGender;
   String? _selectedEducation;
   String? _profilePhotoUrl;
@@ -42,13 +43,21 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
     super.initState();
     _loadExistingData();
   }
+  
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _cityController.dispose();
+    super.dispose();
+  }
 
   Future<void> _loadExistingData() async {
     try {
       final userEmail = AuthService.currentUserEmail;
       if (userEmail != null) {
         final userData = await FirebaseService.getFullUserProfile(userEmail);
-        if (userData != null) {
+        if (userData != null && mounted) {
           setState(() {
             _nameController.text = userData['full_name'] ?? '';
             _phoneController.text = userData['phone'] ?? '';
@@ -60,58 +69,47 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
         }
       }
     } catch (e) {
-      print('Error loading existing data: $e');
+      // Handle error silently
     }
   }
 
+  // MODIFIED: This function now saves the photo URL to the database immediately.
   Future<void> _uploadProfilePhoto() async {
     if (_isUploadingPhoto) return;
-    
     setState(() => _isUploadingPhoto = true);
-    
+
     try {
-      // Try Firebase Storage first, fallback to base64 if it fails
-      String? photoUrl;
-      
-      try {
-        final userData = await UserService.getUserData();
-        final userId = userData['id'];
-        
-        if (userId != null) {
-          print('Trying Firebase Storage upload...');
-          photoUrl = await StorageService.uploadProfilePhoto(userId);
-        }
-      } catch (storageError) {
-        print('Firebase Storage failed: $storageError');
-        print('Falling back to base64 conversion...');
-        photoUrl = await ImageService.pickAndConvertImage();
-      }
-      
-      if (photoUrl != null && photoUrl.isNotEmpty) {
-        print('Photo processing successful');
-        if (mounted) {
+      final userEmail = AuthService.currentUserEmail;
+      final userData = await UserService.getUserData();
+      final userId = userData['id'];
+
+      if (userId != null && userEmail != null) {
+        final photoUrl = await StorageService.uploadProfilePhoto(userId);
+
+        if (photoUrl != null && photoUrl.isNotEmpty && mounted) {
+          // Update the UI immediately
           setState(() {
             _profilePhotoUrl = photoUrl;
-            _isUploadingPhoto = false;
+          });
+
+          // Save the new photo URL to the database
+          await FirebaseService.updateUserData(userEmail, {
+            'profile_photo': photoUrl,
+            'updated_at': DateTime.now(),
           });
           
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Profile photo uploaded successfully!'),
+              content: Text('Profile photo updated!'),
               backgroundColor: Colors.green,
             ),
           );
         }
       } else {
-        print('No photo selected or processing failed');
-        if (mounted) {
-          setState(() => _isUploadingPhoto = false);
-        }
+        throw Exception('User ID or Email not found');
       }
     } catch (e) {
-      print('Photo upload error: $e');
       if (mounted) {
-        setState(() => _isUploadingPhoto = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to upload photo: ${e.toString()}'),
@@ -119,6 +117,8 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
           ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isUploadingPhoto = false);
     }
   }
 
@@ -161,7 +161,7 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
         );
       }
     } finally {
-      setState(() => _isSubmitting = false);
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -169,11 +169,13 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Complete Your Profile'),
-        backgroundColor: Colors.blue.shade600,
-        foregroundColor: Colors.white,
+        title: Text('Complete Your Profile', style: Theme.of(context).textTheme.titleLarge),
+        backgroundColor: AppColors.white,
+        foregroundColor: AppColors.textDark,
+        elevation: 0,
         automaticallyImplyLeading: false,
       ),
+      backgroundColor: AppColors.white,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(
@@ -181,77 +183,68 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Please complete your profile to continue',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
+              Text(
+                'A few more details to get you started.',
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
-              const SizedBox(height: 24),
-              
-              CustomTextField(
-                controller: _nameController,
-                labelText: 'Full Name *',
-                prefixIcon: Icons.person,
-                validator: (value) =>
-                    value?.isEmpty == true ? 'Name is required' : null,
-              ),
-              const SizedBox(height: 16),
-              
-              CustomTextField(
-                controller: _phoneController,
-                labelText: 'Phone Number *',
-                prefixIcon: Icons.phone,
-                keyboardType: TextInputType.phone,
-                validator: (value) =>
-                    value?.isEmpty == true ? 'Phone number is required' : null,
-              ),
-              const SizedBox(height: 16),
-              
-              // Profile Photo Upload Section
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
+              const SizedBox(height: 32),
+
+              Center(
+                child: Stack(
                   children: [
-                    if (_profilePhotoUrl != null)
-                      CircleAvatar(
-                        radius: 40,
-                        backgroundImage: NetworkImage(_profilePhotoUrl!),
-                        onBackgroundImageError: (_, __) {},
-                      )
-                    else
-                      const CircleAvatar(
-                        radius: 40,
-                        child: Icon(Icons.person, size: 40),
+                    CircleAvatar(
+                      radius: 50,
+                      backgroundColor: AppColors.background,
+                      backgroundImage: _profilePhotoUrl != null && _profilePhotoUrl!.isNotEmpty
+                          ? NetworkImage(_profilePhotoUrl!)
+                          : null,
+                      child: _profilePhotoUrl == null || _profilePhotoUrl!.isEmpty
+                          ? const Icon(Icons.person, size: 50, color: AppColors.textLight)
+                          : null,
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: GestureDetector(
+                        onTap: _uploadProfilePhoto,
+                        child: CircleAvatar(
+                          radius: 18,
+                          backgroundColor: AppColors.primaryBlue,
+                          child: _isUploadingPhoto
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.camera_alt, color: Colors.white, size: 20),
+                        ),
                       ),
-                    const SizedBox(height: 12),
-                    _isUploadingPhoto
-                        ? const CircularProgressIndicator()
-                        : ElevatedButton.icon(
-                            onPressed: _uploadProfilePhoto,
-                            icon: const Icon(Icons.upload),
-                            label: Text(_profilePhotoUrl != null ? 'Change Photo' : 'Upload Photo'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.blue.shade600,
-                              foregroundColor: Colors.white,
-                            ),
-                          ),
+                    ),
                   ],
                 ),
               ),
+              const SizedBox(height: 32),
+
+              CustomTextField(
+                controller: _nameController,
+                labelText: 'Full Name *',
+                prefixIcon: Icons.person_outline,
+                validator: (value) => value?.isEmpty == true ? 'Name is required' : null,
+              ),
               const SizedBox(height: 16),
-              
+
+              CustomTextField(
+                controller: _phoneController,
+                labelText: 'Phone Number *',
+                prefixIcon: Icons.phone_outlined,
+                keyboardType: TextInputType.phone,
+                validator: (value) => value?.isEmpty == true ? 'Phone number is required' : null,
+              ),
+              const SizedBox(height: 16),
+
               DropdownButtonFormField<String>(
                 value: _selectedGender,
-                decoration: InputDecoration(
-                  labelText: 'Gender *',
-                  prefixIcon: const Icon(Icons.person_outline),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
+                decoration: _dropdownDecoration('Gender *', Icons.wc_outlined),
                 items: _genders.map((gender) => DropdownMenuItem(
                   value: gender,
                   child: Text(gender),
@@ -260,25 +253,18 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                 validator: (value) => value == null ? 'Please select gender' : null,
               ),
               const SizedBox(height: 16),
-              
+
               CustomTextField(
                 controller: _cityController,
                 labelText: 'City *',
-                prefixIcon: Icons.location_city,
-                validator: (value) =>
-                    value?.isEmpty == true ? 'City is required' : null,
+                prefixIcon: Icons.location_city_outlined,
+                validator: (value) => value?.isEmpty == true ? 'City is required' : null,
               ),
               const SizedBox(height: 16),
-              
+
               DropdownButtonFormField<String>(
                 value: _selectedEducation,
-                decoration: InputDecoration(
-                  labelText: 'Education *',
-                  prefixIcon: const Icon(Icons.school),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
+                decoration: _dropdownDecoration('Education *', Icons.school_outlined),
                 items: _educationLevels.map((education) => DropdownMenuItem(
                   value: education,
                   child: Text(education),
@@ -286,14 +272,13 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                 onChanged: (value) => setState(() => _selectedEducation = value),
                 validator: (value) => value == null ? 'Please select education' : null,
               ),
-              const SizedBox(height: 32),
-              
-              _isSubmitting
-                  ? const Center(child: CircularProgressIndicator())
-                  : CustomButton(
-                      text: 'Complete Profile',
-                      onPressed: _submitProfile,
-                    ),
+              const SizedBox(height: 40),
+
+              CustomButton(
+                text: 'Save & Continue',
+                onPressed: _submitProfile,
+                isLoading: _isSubmitting,
+              ),
             ],
           ),
         ),
@@ -301,11 +286,16 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
     );
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    _cityController.dispose();
-    super.dispose();
+  InputDecoration _dropdownDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: AppColors.textLight),
+      filled: true,
+      fillColor: AppColors.background,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+    );
   }
 }
