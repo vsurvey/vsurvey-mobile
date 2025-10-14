@@ -132,9 +132,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               pinned: true,
               backgroundColor: AppColors.white,
               elevation: 0,
+              // MODIFIED: Changed the title to "vsurvey"
               title: Text(
-                'Hello, $userName',
+                'vsurvey',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontFamily: 'PlayfairDisplay',
                       fontWeight: FontWeight.bold,
                       color: AppColors.textDark,
                     ),

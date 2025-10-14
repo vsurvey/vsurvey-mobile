@@ -187,8 +187,8 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Stop Survey'),
-        content: const Text('Are you sure you want to stop? All responses for this entry will be lost.'),
+        title: const Text('Exit Survey'),
+        content: const Text('Are you sure you want to exit? All responses for this entry will be lost.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -199,7 +199,7 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
               Navigator.pop(context); // Close dialog
               Navigator.pop(context); // Go back to setup screen
             },
-            child: const Text('Stop'),
+            child: const Text('Exit'),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
           ),
         ],
@@ -354,7 +354,7 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              child: const Text('Stop Survey'),
+                              child: const Text('Exit'),
                             ),
                           ),
                           const SizedBox(width: 16),

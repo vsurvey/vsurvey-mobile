@@ -22,28 +22,30 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyB4XHuszSxau0JsCkOXfBcUdV7hegMezR0',
-    appId: '1:493587903081:web:9d6fb396dbcc0fa24fa8f8',
-    messagingSenderId: '493587903081',
-    projectId: 'vsurvey-b1ef3',
-    authDomain: 'vsurvey-b1ef3.firebaseapp.com',
-    storageBucket: 'vsurvey-b1ef3.firebasestorage.app',
+    apiKey: 'AIzaSyAuvvUIiOzx4AVE9FTXaubNGrj0rTypihU',
+    appId: '1:669564501775:web:0f69ced66244252014887a',
+    messagingSenderId: '669564501775',
+    projectId: 'vsurvey-68195',
+    authDomain: 'vsurvey-68195.firebaseapp.com',
+    storageBucket: 'vsurvey-68195.firebasestorage.app',
+    measurementId: 'G-ZGP8L9HKY4',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCFteSml5LAmDbUcWKz1aNHClETcD4mgQg',
     appId: '1:669564501775:android:5889f2f757e1d4bf14887a',
     messagingSenderId: '669564501775',
-    projectId: 'vsurvey-b1ef3',
-    storageBucket: 'vsurvey-b1ef3.firebasestorage.app',
+    projectId: 'vsurvey-68195',
+    storageBucket: 'vsurvey-68195.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBXvQk9j-aHcS51h6NvO7erejjbNzfhuVY',
     appId: '1:669564501775:ios:5fa145bd701d449a14887a',
     messagingSenderId: '669564501775',
-    projectId: 'vsurvey-b1ef3',
-    storageBucket: 'vsurvey-b1ef3.firebasestorage.app',
+    projectId: 'vsurvey-68195',
+    storageBucket: 'vsurvey-68195.firebasestorage.app',
     iosBundleId: 'com.example.surveyPersonLoginPage',
   );
+
 }

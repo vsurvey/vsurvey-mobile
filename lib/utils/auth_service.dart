@@ -8,21 +8,28 @@ class AuthService {
 
   static Future<bool> signInWithEmail(String email, String password) async {
     try {
+      print('AuthService: Starting login process for: $email');
       final user = await FirebaseService.signInWithEmail(email, password);
       if (user != null) {
+        print('AuthService: Firebase user authenticated, fetching user data...');
         // Corrected: getUserData now only takes one argument.
         final userData = await FirebaseService.getUserData(user.email!);
         if (userData != null) {
+          print('AuthService: User data found, saving to local storage...');
           // User exists, save to local storage
           await UserService.saveUserData(userData);
+          print('AuthService: Login successful');
           return true;
         } else {
+          print('AuthService: User data not found in database');
           // User not found in the database
           throw Exception('User data not found in the database.');
         }
       }
+      print('AuthService: Firebase authentication returned null user');
       return false;
     } catch (e) {
+      print('AuthService: Login failed with error: ${e.toString()}');
       throw Exception('Login failed: ${e.toString()}');
     }
   }

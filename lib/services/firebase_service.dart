@@ -5,6 +5,14 @@ import '../models/admin_models.dart' as models;
 class FirebaseService {
   static final FirebaseAuth _auth = FirebaseAuth.instance;
   static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  
+  // Get current user
+  static User? get currentUser => _auth.currentUser;
+  
+  // Sign out
+  static Future<void> signOut() async {
+    await _auth.signOut();
+  }
   static Future<Map<String, dynamic>?> getFullUserProfile(String userEmail) async {
       final userQuery = await _firestore
           .collection('users')
@@ -20,12 +28,15 @@ class FirebaseService {
   // Authentication
   static Future<User?> signInWithEmail(String email, String password) async {
     try {
+      print('Attempting to sign in with email: $email');
       final credential = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
+      print('Firebase authentication successful for: ${credential.user?.email}');
       return credential.user;
     } catch (e) {
+      print('Firebase authentication failed: ${e.toString()}');
       throw Exception('Login failed: ${e.toString()}');
     }
   }
@@ -122,18 +133,22 @@ class FirebaseService {
 
   // Get user data from the root /users collection
   static Future<models.User?> getUserData(String userEmail) async {
+    print('FirebaseService: Looking up user data for email: $userEmail');
     final userQuery = await _firestore
         .collection('users')
         .where('email', isEqualTo: userEmail)
         .limit(1)
         .get();
 
+    print('FirebaseService: User query returned ${userQuery.docs.length} documents');
     if (userQuery.docs.isNotEmpty) {
       final userData = userQuery.docs.first.data();
       userData['id'] = userQuery.docs.first.id;
       userData['name'] = userData['full_name'] ?? userData['name'];
+      print('FirebaseService: User data found: ${userData['name']} (${userData['email']})');
       return models.User.fromMap(userData);
     }
+    print('FirebaseService: No user data found for email: $userEmail');
     return null;
   }
   
@@ -275,9 +290,4 @@ class FirebaseService {
         .add(responseData);
   }
 
-  static Future<void> signOut() async {
-    await _auth.signOut();
-  }
-
-  static User? get currentUser => _auth.currentUser;
 }
