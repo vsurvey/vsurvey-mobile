@@ -41,7 +41,7 @@ class FirebaseService {
     }
   }
 
-  // Find which client this user belongs to by using the 'created_by' email.
+  // Find which client this user belongs to by using the 'client_id' and 'superadmin_id' from the user's document.
   static Future<String?> findUserClient(String userEmail) async {
     // 1. Find the user in the root /users collection.
     final userQuery = await _firestore
@@ -56,34 +56,17 @@ class FirebaseService {
     }
 
     final userData = userQuery.docs.first.data();
-    final String? clientEmail = userData['created_by'];
+    final String? clientId = userData['client_id'];
+    final String? superadminId = userData['superadmin_id'];
 
-    if (clientEmail == null || clientEmail.isEmpty) {
-      print('Error: User document is missing the required created_by field.');
+    if (clientId == null || clientId.isEmpty || superadminId == null || superadminId.isEmpty) {
+      print('Error: User document is missing the required client_id or superadmin_id field.');
       return null;
     }
-
-    // 2. Now, find the client that has this email. (This is an inefficient query)
-    final superadminQuery = await _firestore.collection('superadmin').get();
-    for (var superadminDoc in superadminQuery.docs) {
-      final clientQuery = await _firestore
-          .collection('superadmin')
-          .doc(superadminDoc.id)
-          .collection('clients')
-          .where('email', isEqualTo: clientEmail) // Search clients by email
-          .limit(1)
-          .get();
-
-      if (clientQuery.docs.isNotEmpty) {
-        // Found the client, so we can return its full path.
-        final clientDoc = clientQuery.docs.first;
-        final path = '${superadminDoc.id}/clients/${clientDoc.id}';
-        return path;
-      }
-    }
-    
-    print('Error: A client with the email "$clientEmail" (from created_by field) was not found.');
-    return null;
+    // Directly construct the path
+    final path = '$superadminId/clients/$clientId';
+    print('Constructed client path: $path');
+    return path;
   }
 
   // Check if user profile is complete

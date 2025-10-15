@@ -49,18 +49,23 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleAuth() async {
+    print("Login button pressed");
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
     final userEmail = _emailController.text.trim();
 
     try {
+      print("Attempting to sign in user: $userEmail");
       final success = await AuthService.signInWithEmail(
         userEmail,
         _passwordController.text.trim(),
+        
       );
-
+print("Sign-in successful: $success");
+print(mounted);
       if (success && mounted) {
+
         final profileComplete = await AuthService.isProfileComplete();
         if (mounted) {
           if (profileComplete) {

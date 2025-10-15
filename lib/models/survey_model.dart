@@ -1,3 +1,16 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+// Helper function to handle date parsing
+DateTime _parseDate(dynamic dateValue) {
+  if (dateValue is Timestamp) {
+    return dateValue.toDate();
+  } else if (dateValue is String) {
+    return DateTime.parse(dateValue);
+  }
+  // Return a default value or throw an error if the type is unexpected
+  return DateTime.now();
+}
+
 class Survey {
   final String id;
   final String title;
@@ -21,8 +34,8 @@ class Survey {
       title: map['title'],
       questionIDs: List<String>.from(map['questionIDs']),
       isActive: map['isActive'],
-      createdAt: map['createdAt'].toDate(),
-      updatedAt: map['updatedAt'].toDate(),
+      createdAt: _parseDate(map['createdAt']),
+      updatedAt: _parseDate(map['updatedAt']),
     );
   }
 }
@@ -49,9 +62,9 @@ class SurveyAssignment {
       id: map['id'],
       surveyId: map['surveyId'],
       userId: map['userId'],
-      assignedAt: map['assignedAt'].toDate(),
+      assignedAt: _parseDate(map['assignedAt']),
       status: map['status'],
-      dueDate: map['dueDate']?.toDate(),
+      dueDate: map['dueDate'] != null ? _parseDate(map['dueDate']) : null,
     );
   }
 }

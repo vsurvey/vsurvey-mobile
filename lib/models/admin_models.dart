@@ -1,3 +1,16 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+// Helper function to handle date parsing
+DateTime _parseDate(dynamic dateValue) {
+  if (dateValue is Timestamp) {
+    return dateValue.toDate();
+  } else if (dateValue is String) {
+    return DateTime.parse(dateValue);
+  }
+  // Return a default value or throw an error if the type is unexpected
+  return DateTime.now();
+}
+
 class ClientProfile {
   final String id;
   final String companyName;
@@ -28,7 +41,7 @@ class ClientProfile {
       phone: map['phone'],
       address: map['address'],
       logoUrl: map['logo_url'],
-      createdAt: map['created_at'].toDate(),
+      createdAt: _parseDate(map['created_at']),
     );
   }
 }
@@ -72,7 +85,7 @@ class User {
       education: map['education'],
       isActive: map['is_active'] ?? true,
       isProfileComplete: map['is_profile_complete'] ?? false,
-      createdAt: map['created_at'].toDate(),
+      createdAt: _parseDate(map['created_at']),
     );
   }
 }
@@ -100,7 +113,7 @@ class Question {
       options: map['options'] != null && (map['options'] as List).isNotEmpty 
           ? List<String>.from(map['options']) 
           : null,
-      createdAt: map['created_at'].toDate(),
+      createdAt: _parseDate(map['created_at']),
     );
   }
 }
@@ -129,7 +142,7 @@ class Survey {
       description: map['description'],
       questionIds: List<String>.from(map['question_ids'] ?? []),
       isActive: map['is_active'] ?? true,
-      createdAt: map['created_at'].toDate(),
+      createdAt: _parseDate(map['created_at']),
     );
   }
 }
@@ -155,7 +168,7 @@ class SurveyAssignment {
       surveyId: map['survey_id'],
       userId: map['user_id'],
       status: map['status'],
-      assignedAt: map['assigned_at'].toDate(),
+      assignedAt: _parseDate(map['assigned_at']),
     );
   }
 }
