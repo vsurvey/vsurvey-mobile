@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
+import '../services/user_status_service.dart';
 import 'home_screen.dart';
 import 'settings_screen.dart';
 
@@ -20,6 +21,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    UserStatusService.startStatusMonitoring(context);
+  }
+  
+  @override
+  void dispose() {
+    UserStatusService.stopStatusMonitoring();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
@@ -30,7 +43,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
         backgroundColor: AppColors.white,
-        selectedItemColor: AppColors.primaryBlue,
+        selectedItemColor: AppColors.primary,
         unselectedItemColor: AppColors.textLight,
         elevation: 10,
         type: BottomNavigationBarType.fixed, // Ensures labels are always visible

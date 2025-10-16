@@ -22,6 +22,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool isLoading = true;
   String? errorMessage;
   Timer? _refreshTimer;
+  StreamSubscription? _surveysSubscription;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -37,6 +38,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
+    _surveysSubscription?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -54,6 +56,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _loadData(showLoading: false);
       }
     });
+    _setupRealtimeListener();
+  }
+
+  void _setupRealtimeListener() async {
+    try {
+      final userData = await UserService.getUserData();
+      final userId = userData['id'];
+      final userEmail = userData['email'];
+      
+      if (userId != null && userEmail != null) {
+        _surveysSubscription = FirebaseService.getAssignedSurveysStream(userId, userEmail)
+            .listen((surveyData) {
+          if (mounted) {
+            setState(() {
+              surveys = surveyData;
+              filteredSurveys = surveyData;
+            });
+          }
+        });
+      }
+    } catch (e) {
+      print('Error setting up realtime listener: $e');
+    }
   }
 
   Future<void> _loadData({bool showLoading = true}) async {
@@ -104,6 +129,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
+  String _getTimeBasedGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }
+
+  String _getRelativeTime(DateTime createdAt) {
+    final now = DateTime.now();
+    final difference = now.difference(createdAt);
+    
+    if (difference.inMinutes < 60) {
+      return '${difference.inMinutes} mins ago';
+    } else if (difference.inHours < 24) {
+      return '${difference.inHours} hours ago';
+    } else {
+      return '${difference.inDays} days ago';
+    }
+  }
+
   Future<void> _logout(BuildContext context) async {
     await AuthService.logout();
     if (mounted) {
@@ -118,130 +163,247 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        toolbarHeight: 0,
-        backgroundColor: AppColors.white,
         elevation: 0,
+        backgroundColor: AppColors.background,
+        foregroundColor: AppColors.textDark,
+        title: const Text(
+          'V Survey',
+          style: TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.w900,
+            color: AppColors.textDark,
+            fontFamily: 'PlayfairDisplay',
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_rounded),
+            onPressed: () => _logout(context),
+            tooltip: 'Logout',
+          ),
+        ],
       ),
-      backgroundColor: AppColors.white,
       body: RefreshIndicator(
         onRefresh: _loadData,
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              pinned: true,
-              backgroundColor: AppColors.white,
-              elevation: 0,
-              // MODIFIED: Changed the title to "vsurvey"
-              title: Text(
-                'vsurvey',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontFamily: 'PlayfairDisplay',
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textDark,
-                    ),
-              ),
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.logout, color: AppColors.textDark),
-                  onPressed: () => _logout(context),
-                  tooltip: 'Logout',
-                ),
-              ],
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(70.0),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Search surveys...',
-                      prefixIcon: const Icon(Icons.search, color: AppColors.textLight),
-                      filled: true,
-                      fillColor: AppColors.background,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            _buildBody(),
-          ],
-        ),
+        color: AppColors.primary,
+        child: _buildBody(),
       ),
     );
   }
 
   Widget _buildBody() {
     if (isLoading) {
-      return const SliverFillRemaining(
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (errorMessage != null) {
-      return SliverFillRemaining(
-        child: Center(child: Text('Error: $errorMessage')),
-      );
-    }
-
-    if (surveys.isEmpty) {
-      return const SliverFillRemaining(
-        child: Center(
-          child: Text(
-            'No surveys assigned.',
-            style: TextStyle(fontSize: 18, color: Colors.grey),
-          ),
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, color: Colors.red, size: 60),
+            const SizedBox(height: 16),
+            Text('Error: $errorMessage'),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadData,
+              child: const Text('Retry'),
+            ),
+          ],
         ),
       );
     }
 
-    return SliverPadding(
-      padding: const EdgeInsets.all(16.0),
-      sliver: SliverList(
-        delegate: SliverChildBuilderDelegate(
-          (context, index) {
-            final survey = filteredSurveys[index];
-            return Card(
-              elevation: 4,
-              shadowColor: Colors.grey.withOpacity(0.2),
-              margin: const EdgeInsets.only(bottom: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Greeting Section
+          Text(
+            '${_getTimeBasedGreeting()}, $userName',
+            style: const TextStyle(
+              fontSize: 18,
+              color: AppColors.textMedium,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Welcome back!',
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textDark,
+              fontFamily: 'PlayfairDisplay',
+            ),
+          ),
+          const SizedBox(height: 24),
+          
+          // Search Bar
+          if (surveys.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 20),
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.grey300),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                leading: const Icon(Icons.article_outlined, color: AppColors.primaryBlue, size: 36),
-                title: Text(
-                  survey.title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+              child: TextField(
+                controller: _searchController,
+                decoration: const InputDecoration(
+                  hintText: 'Search surveys...',
+                  prefixIcon: Icon(Icons.search_rounded, color: AppColors.textLight),
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 ),
-                subtitle: survey.description != null && survey.description!.isNotEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: 4.0),
-                        child: Text(
-                          survey.description!,
-                          style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+          
+          // Contextual Sub-header
+          Text(
+            surveys.isEmpty 
+              ? 'No surveys assigned at the moment.'
+              : filteredSurveys.isEmpty && _searchController.text.isNotEmpty
+                ? 'No surveys found matching "${_searchController.text}"'
+                : 'Here are your assigned surveys.',
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 20),
+          
+          // Survey Cards
+          if (filteredSurveys.isNotEmpty)
+            ...filteredSurveys.map((survey) => Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.black,
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => SurveySetupFirstScreen(survey: survey),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                survey.title,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textDark,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.accent,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'Active',
+                                style: TextStyle(
+                                  color: AppColors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: AppColors.textMedium,
+                              size: 24,
+                            ),
+                          ],
                         ),
-                      )
-                    : null,
-                trailing: const Icon(Icons.arrow_forward_ios, color: AppColors.primaryBlue),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => SurveySetupFirstScreen(survey: survey),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Created: ${_getRelativeTime(survey.createdAt)}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textLight,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            );
-          },
-          childCount: filteredSurveys.length,
-        ),
+            )).toList(),
+          
+          // Empty State
+          if (surveys.isEmpty)
+            Center(
+              child: Column(
+                children: [
+                  const SizedBox(height: 60),
+                  Icon(
+                    Icons.assignment_outlined,
+                    size: 80,
+                    color: AppColors.grey400,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'No surveys available',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: AppColors.textMedium,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Check back later for new assignments',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textLight,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

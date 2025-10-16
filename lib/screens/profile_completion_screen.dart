@@ -63,8 +63,14 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
             _phoneController.text = userData['phone'] ?? '';
             _profilePhotoUrl = userData['profile_photo'];
             _cityController.text = userData['city'] ?? '';
-            _selectedGender = userData['gender'];
-            _selectedEducation = userData['education'];
+            
+            // Validate gender value
+            final gender = userData['gender'];
+            _selectedGender = _genders.contains(gender) ? gender : null;
+            
+            // Validate education value
+            final education = userData['education'];
+            _selectedEducation = _educationLevels.contains(education) ? education : null;
           });
         }
       }
@@ -144,6 +150,8 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
           'city': _cityController.text.trim(),
           'education': _selectedEducation,
           'is_profile_complete': true,
+          'is_active': true,
+          'status': 'active',
           'updated_at': DateTime.now(),
         });
 
@@ -209,7 +217,7 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
                         onTap: _uploadProfilePhoto,
                         child: CircleAvatar(
                           radius: 18,
-                          backgroundColor: AppColors.primaryBlue,
+                          backgroundColor: AppColors.primary,
                           child: _isUploadingPhoto
                               ? const SizedBox(
                                   width: 16,
@@ -243,7 +251,7 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
               const SizedBox(height: 16),
 
               DropdownButtonFormField<String>(
-                value: _selectedGender,
+                value: _genders.contains(_selectedGender) ? _selectedGender : null,
                 decoration: _dropdownDecoration('Gender *', Icons.wc_outlined),
                 items: _genders.map((gender) => DropdownMenuItem(
                   value: gender,
@@ -263,7 +271,7 @@ class _ProfileCompletionScreenState extends State<ProfileCompletionScreen> {
               const SizedBox(height: 16),
 
               DropdownButtonFormField<String>(
-                value: _selectedEducation,
+                value: _educationLevels.contains(_selectedEducation) ? _selectedEducation : null,
                 decoration: _dropdownDecoration('Education *', Icons.school_outlined),
                 items: _educationLevels.map((education) => DropdownMenuItem(
                   value: education,

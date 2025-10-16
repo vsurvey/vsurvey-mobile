@@ -13,15 +13,10 @@ class AuthService {
       if (user != null) {
         print('AuthService: Firebase user authenticated, fetching user data...');
         final userData = await FirebaseService.getUserData(user.email!);
-        final fullUserData = await FirebaseService.getFullUserProfile(user.email!);
-        if (userData != null && fullUserData != null) {
+        if (userData != null) {
           print('AuthService: User data found, saving to local storage...');
           // User exists, save to local storage
-          await UserService.saveUserData(
-            userData,
-            clientId: fullUserData['client_id'],
-            superadminId: fullUserData['superadmin_id'],
-          );
+          await UserService.saveUserData(userData);
           print('AuthService: Login successful');
           return true;
         } else {

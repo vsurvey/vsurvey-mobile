@@ -49,42 +49,33 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleAuth() async {
-    print("Login button pressed");
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
-    final userEmail = _emailController.text.trim();
 
     try {
-      print("Attempting to sign in user: $userEmail");
-      final success = await AuthService.signInWithEmail(
-        userEmail,
+      await AuthService.signInWithEmail(
+        _emailController.text.trim(),
         _passwordController.text.trim(),
-        
       );
-print("Sign-in successful: $success");
-print(mounted);
-      if (success && mounted) {
-
-        final profileComplete = await AuthService.isProfileComplete();
-        if (mounted) {
-          if (profileComplete) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const MainNavigationScreen()),
-            );
-          } else {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const ProfileCompletionScreen()),
-            );
-          }
-        }
-      }
+      // StreamBuilder will handle navigation automatically
     } catch (e) {
-      // MODIFIED: Replaced the SnackBar with the new error dialog.
       if (mounted) {
-        _showErrorDialog('Invalid credentials. Please check your email and password.');
+        String errorMessage = 'Login failed. Please try again.';
+        
+        if (e.toString().contains('invalid-credential')) {
+          errorMessage = 'Invalid email or password. Please check your credentials.';
+        } else if (e.toString().contains('user-not-found')) {
+          errorMessage = 'No account found with this email address.';
+        } else if (e.toString().contains('wrong-password')) {
+          errorMessage = 'Incorrect password. Please try again.';
+        } else if (e.toString().contains('user-disabled')) {
+          errorMessage = 'This account has been disabled. Contact support.';
+        } else if (e.toString().contains('too-many-requests')) {
+          errorMessage = 'Too many failed attempts. Please try again later.';
+        }
+        
+        _showErrorDialog(errorMessage);
       }
     }
 
@@ -94,30 +85,93 @@ print(mounted);
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
-          child: Form(
-            key: _formKey,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppColors.primaryGradient,
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 60),
-                Text(
-                  'Welcome Back',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                // Header Section
+                Container(
+                  padding: const EdgeInsets.all(40.0),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: AppColors.white.withOpacity(0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.poll_rounded,
+                          size: 60,
+                          color: AppColors.white,
+                        ),
                       ),
+                      const SizedBox(height: 24),
+                      const Text(
+                        'V Survey',
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.white,
+                          fontFamily: 'PlayfairDisplay',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Professional Survey Platform',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: AppColors.white,
+                          fontWeight: FontWeight.w300,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Sign in to continue your journey',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 60),
+                // Login Form Section
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.all(32),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'Welcome Back',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textDark,
+                            fontFamily: 'PlayfairDisplay',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Sign in to access your surveys',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: AppColors.textLight,
+                          ),
+                        ),
+                        const SizedBox(height: 32),
                 CustomTextField(
                   controller: _emailController,
                   labelText: 'Email',
@@ -142,11 +196,42 @@ print(mounted);
                   },
                 ),
                 const SizedBox(height: 40),
-                CustomButton(
-                  text: 'Sign In',
-                  onPressed: _handleAuth,
-                  isLoading: _isLoading,
+                        CustomButton(
+                          text: 'Sign In',
+                          onPressed: _handleAuth,
+                          isLoading: _isLoading,
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              height: 1,
+                              width: 60,
+                              color: AppColors.grey300,
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(
+                                'Secure Login',
+                                style: TextStyle(
+                                  color: AppColors.textLight,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              height: 1,
+                              width: 60,
+                              color: AppColors.grey300,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
+                const SizedBox(height: 40),
               ],
             ),
           ),

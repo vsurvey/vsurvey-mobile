@@ -178,7 +178,7 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                               onTap: _pickProfilePhoto,
                               child: CircleAvatar(
                                 radius: 18,
-                                backgroundColor: AppColors.primaryBlue,
+                                backgroundColor: AppColors.primary,
                                 child: _isPickingPhoto
                                     ? const SizedBox(
                                         width: 16,

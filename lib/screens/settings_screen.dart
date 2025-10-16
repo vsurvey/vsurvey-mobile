@@ -115,7 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListTile(
       leading: Icon(
         icon,
-        color: isDestructive ? Colors.red : AppColors.primaryBlue,
+        color: isDestructive ? Colors.red : AppColors.primary,
       ),
       title: Text(
         title,

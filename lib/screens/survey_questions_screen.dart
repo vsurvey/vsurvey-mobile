@@ -219,7 +219,7 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
               value: option,
               groupValue: responses[question.id],
               onChanged: (value) => setState(() => responses[question.id] = value),
-              activeColor: AppColors.primaryBlue,
+              activeColor: AppColors.primary,
             ),
           ).toList(),
         );
@@ -255,7 +255,7 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: responses[question.id] == rating ? AppColors.primaryBlue : AppColors.background,
+                    color: responses[question.id] == rating ? AppColors.primary : AppColors.background,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Center(
@@ -362,7 +362,7 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
                             child: ElevatedButton(
                               onPressed: isSubmitting ? null : _submitSurvey,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primaryBlue,
+                                backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(vertical: 16),
                                 shape: RoundedRectangleBorder(

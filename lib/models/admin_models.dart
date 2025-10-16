@@ -106,14 +106,26 @@ class Question {
   });
 
   factory Question.fromMap(Map<String, dynamic> map) {
+    List<String>? optionsList;
+    if (map['options'] != null && (map['options'] as List).isNotEmpty) {
+      final options = map['options'] as List;
+      optionsList = options.map<String>((option) {
+        if (option is String) {
+          return option;
+        } else if (option is Map<String, dynamic>) {
+          return option['text'] ?? option.toString();
+        }
+        return option.toString();
+      }).toList();
+    }
+    
     return Question(
-      id: map['id'],
+      id: map['id'] ?? '',
       text: map['question_text'] ?? map['text'] ?? '',
       type: map['response_type'] ?? map['type'] ?? 'text',
-      options: map['options'] != null && (map['options'] as List).isNotEmpty 
-          ? List<String>.from(map['options']) 
-          : null,
-      createdAt: _parseDate(map['created_at']),
+      options: optionsList,
+      createdAt: map['createdAt'] != null ? _parseDate(map['createdAt']) : 
+                 (map['created_at'] != null ? _parseDate(map['created_at']) : DateTime.now()),
     );
   }
 }
@@ -137,12 +149,13 @@ class Survey {
 
   factory Survey.fromMap(Map<String, dynamic> map) {
     return Survey(
-      id: map['id'],
-      title: map['title'],
+      id: map['id'] ?? '',
+      title: map['name'] ?? map['title'] ?? 'Untitled Survey',
       description: map['description'],
-      questionIds: List<String>.from(map['question_ids'] ?? []),
+      questionIds: List<String>.from(map['questions'] ?? map['question_ids'] ?? []),
       isActive: map['is_active'] ?? true,
-      createdAt: _parseDate(map['created_at']),
+      createdAt: map['createdAt'] != null ? _parseDate(map['createdAt']) : 
+                 (map['created_at'] != null ? _parseDate(map['created_at']) : DateTime.now()),
     );
   }
 }

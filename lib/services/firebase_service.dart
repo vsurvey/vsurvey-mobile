@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/admin_models.dart' as models;
@@ -12,6 +13,26 @@ class FirebaseService {
   // Sign out
   static Future<void> signOut() async {
     await _auth.signOut();
+  }
+  
+  // Check if user exists and is active
+  static Future<bool> isUserActiveInDB(String userEmail) async {
+    try {
+      final userQuery = await _firestore
+          .collection('users')
+          .where('email', isEqualTo: userEmail)
+          .limit(1)
+          .get();
+      
+      if (userQuery.docs.isEmpty) return false;
+      
+      final userData = userQuery.docs.first.data();
+      final status = userData['status'];
+      final isActive = userData['is_active'];
+      return status == 'active' && isActive == true;
+    } catch (e) {
+      return false;
+    }
   }
   static Future<Map<String, dynamic>?> getFullUserProfile(String userEmail) async {
       final userQuery = await _firestore
@@ -135,8 +156,8 @@ class FirebaseService {
     return null;
   }
   
-  // Get assigned surveys for a user
-  static Future<List<models.Survey>> getAssignedSurveys(String userId, String userEmail) async {
+  // Get assigned surveys stream for real-time updates
+  static Stream<List<models.Survey>> getAssignedSurveysStream(String userId, String userEmail) async* {
     final clientPath = await findUserClient(userEmail);
     if (clientPath == null) {
       throw Exception('User is not assigned to a client or client could not be found.');
@@ -148,6 +169,63 @@ class FirebaseService {
     }
     final correctUserId = userQuery.docs.first.id;
 
+    yield* _firestore
+        .collection('superadmin')
+        .doc(clientPath.split('/')[0])
+        .collection('clients')
+        .doc(clientPath.split('/')[2])
+        .collection('survey_assignments')
+        .where('user_id', isEqualTo: correctUserId)
+        .where('is_active', isEqualTo: true)
+        .snapshots()
+        .asyncMap((assignmentsSnapshot) async {
+      List<models.Survey> surveys = [];
+      for (var assignment in assignmentsSnapshot.docs) {
+        final surveyId = assignment.data()['survey_id'];
+        
+        final surveyDoc = await _firestore
+            .collection('superadmin')
+            .doc(clientPath.split('/')[0])
+            .collection('clients')
+            .doc(clientPath.split('/')[2])
+            .collection('surveys')
+            .doc(surveyId)
+            .get();
+        
+        if (surveyDoc.exists) {
+          final surveyData = surveyDoc.data()!;
+          surveyData['id'] = surveyDoc.id;
+          try {
+            final survey = models.Survey.fromMap(surveyData);
+            surveys.add(survey);
+          } catch (e) {
+            print('Error parsing survey data: $e');
+          }
+        }
+      }
+      return surveys;
+    });
+  }
+
+  // Get assigned surveys for a user
+  static Future<List<models.Survey>> getAssignedSurveys(String userId, String userEmail) async {
+    print('FirebaseService: Getting assigned surveys for user: $userEmail (ID: $userId)');
+    
+    final clientPath = await findUserClient(userEmail);
+    if (clientPath == null) {
+      print('FirebaseService: No client path found for user');
+      throw Exception('User is not assigned to a client or client could not be found.');
+    }
+    print('FirebaseService: Client path found: $clientPath');
+    
+    final userQuery = await _firestore.collection('users').where('email', isEqualTo: userEmail).limit(1).get();
+    if(userQuery.docs.isEmpty) {
+       print('FirebaseService: Could not re-verify user document');
+       throw Exception('Could not re-verify user document in /users.');
+    }
+    final correctUserId = userQuery.docs.first.id;
+    print('FirebaseService: Correct user ID: $correctUserId');
+
     final assignmentsQuery = await _firestore
         .collection('superadmin')
         .doc(clientPath.split('/')[0])
@@ -158,9 +236,13 @@ class FirebaseService {
         .where('is_active', isEqualTo: true)
         .get();
 
+    print('FirebaseService: Found ${assignmentsQuery.docs.length} survey assignments');
+
     List<models.Survey> surveys = [];
     for (var assignment in assignmentsQuery.docs) {
       final surveyId = assignment.data()['survey_id'];
+      print('FirebaseService: Processing survey assignment: $surveyId');
+      
       final surveyDoc = await _firestore
           .collection('superadmin')
           .doc(clientPath.split('/')[0])
@@ -173,9 +255,20 @@ class FirebaseService {
       if (surveyDoc.exists) {
         final surveyData = surveyDoc.data()!;
         surveyData['id'] = surveyDoc.id;
-        surveys.add(models.Survey.fromMap(surveyData));
+        print('FirebaseService: Survey data retrieved: $surveyData');
+        try {
+          final survey = models.Survey.fromMap(surveyData);
+          surveys.add(survey);
+          print('FirebaseService: Successfully added survey: ${survey.title}');
+        } catch (e) {
+          print('FirebaseService: Error parsing survey data: $e');
+          print('FirebaseService: Survey data that failed: $surveyData');
+        }
+      } else {
+        print('FirebaseService: Survey document not found: $surveyId');
       }
     }
+    print('FirebaseService: Returning ${surveys.length} surveys');
     return surveys;
   }
 
@@ -204,7 +297,7 @@ class FirebaseService {
       final surveyData = surveyDoc.data()!;
       print('Survey data: $surveyData');
       
-      final questionIds = List<String>.from(surveyData['question_ids'] ?? []);
+      final questionIds = List<String>.from(surveyData['questions'] ?? surveyData['question_ids'] ?? []);
       print('Question IDs: $questionIds');
       
       List<models.Question> questions = [];
