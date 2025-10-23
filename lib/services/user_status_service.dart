@@ -10,7 +10,10 @@ class UserStatusService {
   
   static void startStatusMonitoring(BuildContext context) {
     _context = context;
-    _statusCheckTimer = Timer.periodic(const Duration(minutes: 1), (timer) {
+    // Check immediately when starting
+    _checkUserStatus();
+    // Then check every 30 seconds
+    _statusCheckTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
       _checkUserStatus();
     });
   }

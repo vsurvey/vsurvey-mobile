@@ -15,23 +15,64 @@ class FirebaseService {
     await _auth.signOut();
   }
   
-  // Check if user exists and is active
+  // Check if user exists and is active (only check is_active field)
   static Future<bool> isUserActiveInDB(String userEmail) async {
     try {
+      print('FirebaseService: Checking is_active for auto-logout: $userEmail');
       final userQuery = await _firestore
           .collection('users')
           .where('email', isEqualTo: userEmail)
           .limit(1)
           .get();
       
-      if (userQuery.docs.isEmpty) return false;
+      if (userQuery.docs.isEmpty) {
+        print('FirebaseService: User not found for auto-logout check');
+        return false;
+      }
       
       final userData = userQuery.docs.first.data();
-      final status = userData['status'];
       final isActive = userData['is_active'];
-      return status == 'active' && isActive == true;
+      print('FirebaseService: is_active value: $isActive');
+      return isActive == true;
     } catch (e) {
+      print('FirebaseService: Error checking is_active: $e');
       return false;
+    }
+  }
+  
+  // Check user is_active before authentication
+  static Future<Map<String, dynamic>> checkUserBeforeAuth(String userEmail) async {
+    try {
+      print('FirebaseService: Checking is_active for: $userEmail');
+      final userQuery = await _firestore
+          .collection('users')
+          .where('email', isEqualTo: userEmail)
+          .limit(1)
+          .get();
+      
+      if (userQuery.docs.isEmpty) {
+        print('FirebaseService: User not found in database');
+        return {'exists': false, 'message': 'User not found in database'};
+      }
+      
+      final userData = userQuery.docs.first.data();
+      print('FirebaseService: User data found: $userData');
+      
+      final isActive = userData['is_active'];
+      
+      print('FirebaseService: IsActive: $isActive');
+      
+      // Check if active
+      if (isActive != true) {
+        print('FirebaseService: User is not active');
+        return {'exists': true, 'valid': false, 'message': 'Account Inactive: Your account has been deactivated by the administrator. Please contact your owner to reactivate your account.'};
+      }
+      
+      print('FirebaseService: User validation passed');
+      return {'exists': true, 'valid': true, 'message': 'User is valid'};
+    } catch (e) {
+      print('FirebaseService: Error checking user: $e');
+      return {'exists': false, 'message': 'Error checking user status'};
     }
   }
   static Future<Map<String, dynamic>?> getFullUserProfile(String userEmail) async {
