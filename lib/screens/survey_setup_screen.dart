@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../models/admin_models.dart' as models;
 import '../services/firebase_service.dart';
 import '../utils/user_service.dart';
+import '../constants/colors.dart';
 
 class SurveySetupScreen extends StatefulWidget {
   final models.Survey survey;
@@ -39,24 +41,92 @@ class _SurveySetupScreenState extends State<SurveySetupScreen> {
   @override
   void initState() {
     super.initState();
-    _getCurrentLocation();
   }
 
-  Future<void> _getCurrentLocation() async {
+  Future<bool> _getCurrentLocation() async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return;
+      if (!serviceEnabled) {
+        if (kIsWeb) {
+          _showLocationPermissionPage();
+        } else {
+          _showLocationRequiredDialog('Location services are disabled. Please enable location services.');
+        }
+        return false;
+      }
 
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) return;
+        if (permission == LocationPermission.denied) {
+          if (kIsWeb) {
+            _showLocationPermissionPage();
+          } else {
+            _showLocationRequiredDialog('Location permission is required to submit surveys.');
+          }
+          return false;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        _showLocationRequiredDialog('Location permission is permanently denied. Please enable it in settings.');
+        return false;
       }
 
       _currentPosition = await Geolocator.getCurrentPosition();
+      return true;
     } catch (e) {
-      print('Error getting location: $e');
+      if (kIsWeb) {
+        _showLocationPermissionPage();
+      } else {
+        _showLocationRequiredDialog('Error getting location: ${e.toString()}');
+      }
+      return false;
     }
+  }
+
+  void _showLocationRequiredDialog(String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Location Required'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              Navigator.of(context).pop();
+            },
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _submitSurvey();
+            },
+            child: const Text('Retry'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLocationPermissionPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => _LocationPermissionPage(
+          onRetry: () {
+            Navigator.of(context).pop();
+            _submitSurvey();
+          },
+          onCancel: () {
+            Navigator.of(context).pop();
+            Navigator.of(context).pop();
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _submitSurvey() async {
@@ -64,6 +134,14 @@ class _SurveySetupScreenState extends State<SurveySetupScreen> {
     if (_isSubmitting) return;
 
     setState(() => _isSubmitting = true);
+
+    // Check and request location permission when submit is pressed
+    bool locationObtained = await _getCurrentLocation();
+    
+    if (!locationObtained || _currentPosition == null) {
+      setState(() => _isSubmitting = false);
+      return;
+    }
 
     try {
       final userData = await UserService.getUserData();
@@ -253,6 +331,82 @@ class _SearchableDialogState extends State<_SearchableDialog> {
           child: const Text('Cancel'),
         ),
       ],
+    );
+  }
+}
+
+class _LocationPermissionPage extends StatelessWidget {
+  final VoidCallback onRetry;
+  final VoidCallback onCancel;
+
+  const _LocationPermissionPage({
+    required this.onRetry,
+    required this.onCancel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Location Permission Required'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.white,
+        automaticallyImplyLeading: false,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.location_off,
+              size: 80,
+              color: AppColors.error,
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'Location Access Required',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textDark,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'This survey requires your location to ensure data accuracy. Please enable location access in your browser settings and try again.',
+              style: TextStyle(
+                fontSize: 16,
+                color: AppColors.textMedium,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: onCancel,
+                    child: const Text('Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: onRetry,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.white,
+                    ),
+                    child: const Text('Try Again'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
