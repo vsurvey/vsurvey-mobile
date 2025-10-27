@@ -5,6 +5,7 @@ import '../models/admin_models.dart' as models;
 import '../services/firebase_service.dart';
 import '../utils/user_service.dart';
 import '../constants/colors.dart';
+import '../widgets/custom_button.dart';
 
 class SurveyQuestionsScreen extends StatefulWidget {
   final models.Survey survey;
@@ -79,22 +80,62 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
     if (!mounted) return;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Location Access'),
-        content: const Text('Please enable location services to continue with the survey.'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _getCurrentLocation();
-            },
-            child: const Text('Retry'),
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+        title: const Row(
+          children: [
+            Icon(Icons.location_on_outlined, color: AppColors.warning, size: 28),
+            SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                'Location Access',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textDark,
+                  fontSize: 22,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Please enable location services to continue with the survey.',
+          style: TextStyle(
+            color: AppColors.textMedium,
+            fontSize: 16,
+            height: 1.5,
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Continue without location'),
+        ),
+        actions: <Widget>[
+          Row(
+            children: [
+              Expanded(
+                child: CustomButton(
+                  text: 'Continue without location',
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  isOutlined: true,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: CustomButton(
+                  text: 'Retry',
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _getCurrentLocation();
+                  },
+                ),
+              ),
+            ],
           ),
         ],
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
       ),
     );
   }
@@ -186,23 +227,62 @@ class _SurveyQuestionsScreenState extends State<SurveyQuestionsScreen> {
   void _stopSurvey() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Exit Survey'),
-        content: const Text('Are you sure you want to exit? All responses for this entry will be lost.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+        title: const Row(
+          children: [
+            Icon(Icons.exit_to_app, color: AppColors.error, size: 28),
+            SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                'Exit Survey',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textDark,
+                  fontSize: 22,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Are you sure you want to exit? All responses for this entry will be lost.',
+          style: TextStyle(
+            color: AppColors.textMedium,
+            fontSize: 16,
+            height: 1.5,
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context); // Close dialog
-              Navigator.pop(context); // Go back to setup screen
-            },
-            child: const Text('Exit'),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+        ),
+        actions: <Widget>[
+          Row(
+            children: [
+              Expanded(
+                child: CustomButton(
+                  text: 'Cancel',
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  isOutlined: true,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: CustomButton(
+                  text: 'Exit',
+                  onPressed: () {
+                    Navigator.of(ctx).pop(); // Close dialog
+                    Navigator.of(context).pop(); // Go back to setup screen
+                  },
+                ),
+              ),
+            ],
           ),
         ],
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
       ),
     );
   }

@@ -204,46 +204,66 @@ class _SearchableDialogState extends State<_SearchableDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(widget.title),
+      backgroundColor: AppColors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: Text(
+        widget.title,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          color: AppColors.textDark,
+          fontSize: 22,
+        ),
+      ),
       content: SizedBox(
         width: double.maxFinite,
+        height: MediaQuery.of(context).size.height * 0.6,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            CustomTextField(
               controller: _searchController,
-              decoration: InputDecoration(
-                labelText: 'Search',
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
+              labelText: 'Search',
+              prefixIcon: Icons.search,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Expanded(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: _filteredItems.length,
-                itemBuilder: (context, index) {
-                  final item = _filteredItems[index];
-                  return ListTile(
-                    title: Text(item),
-                    onTap: () => Navigator.of(context).pop(item),
-                  );
-                },
-              ),
+              child: _filteredItems.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No items found.',
+                        style: TextStyle(color: AppColors.textLight),
+                      ),
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: _filteredItems.length,
+                      itemBuilder: (context, index) {
+                        final item = _filteredItems[index];
+                        return ListTile(
+                          title: Text(item, style: const TextStyle(color: AppColors.textMedium)),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          onTap: () => Navigator.of(context).pop(item),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: CustomButton(
+            text: 'Cancel',
+            onPressed: () => Navigator.of(context).pop(),
+            isOutlined: true,
+          ),
         ),
       ],
+      actionsPadding: EdgeInsets.zero,
+      contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
     );
   }
 }

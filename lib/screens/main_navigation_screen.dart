@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/colors.dart';
 import '../services/user_status_service.dart';
 import 'home_screen.dart';
-import 'settings_screen.dart';
+import 'profile_details_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -14,10 +14,10 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
 
-  // Simplified the list of screens to Home and Settings.
+  // Simplified the list of screens to Home and Profile.
   final List<Widget> _screens = [
     const HomeScreen(),
-    const SettingsScreen(),
+    const ProfileDetailsScreen(),
   ];
 
   @override
@@ -53,8 +53,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             label: 'Home',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.settings),
-            label: 'Settings',
+            icon: Icon(Icons.person),
+            label: 'Profile',
           ),
         ],
       ),

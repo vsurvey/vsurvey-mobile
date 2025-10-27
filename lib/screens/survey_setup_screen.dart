@@ -275,18 +275,26 @@ class _SearchableDialog extends StatefulWidget {
 }
 
 class _SearchableDialogState extends State<_SearchableDialog> {
-  String _query = '';
   late List<String> _filteredItems;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _filteredItems = widget.items;
+    _searchController.addListener(() {
+      _filterItems(_searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _filterItems(String query) {
     setState(() {
-      _query = query;
       _filteredItems = widget.items
           .where((item) => item.toLowerCase().contains(query.toLowerCase()))
           .toList();
@@ -296,41 +304,66 @@ class _SearchableDialogState extends State<_SearchableDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.title),
+      backgroundColor: AppColors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: Text(
+        widget.title,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          color: AppColors.textDark,
+          fontSize: 22,
+        ),
+      ),
       content: SizedBox(
         width: double.maxFinite,
+        height: MediaQuery.of(context).size.height * 0.6,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              onChanged: _filterItems,
-              decoration: const InputDecoration(
-                labelText: 'Search',
-                prefixIcon: Icon(Icons.search),
-              ),
+            CustomTextField(
+              controller: _searchController,
+              labelText: 'Search',
+              prefixIcon: Icons.search,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Expanded(
-              child: ListView.builder(
-                itemCount: _filteredItems.length,
-                itemBuilder: (context, index) {
-                  final item = _filteredItems[index];
-                  return ListTile(
-                    title: Text(item),
-                    onTap: () => Navigator.of(context).pop(item),
-                  );
-                },
-              ),
+              child: _filteredItems.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No items found.',
+                        style: TextStyle(color: AppColors.textLight),
+                      ),
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: _filteredItems.length,
+                      itemBuilder: (context, index) {
+                        final item = _filteredItems[index];
+                        return ListTile(
+                          title: Text(item, style: const TextStyle(color: AppColors.textMedium)),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          onTap: () => Navigator.of(context).pop(item),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: CustomButton(
+            text: 'Cancel',
+            onPressed: () => Navigator.of(context).pop(),
+            isOutlined: true,
+          ),
         ),
       ],
+      actionsPadding: EdgeInsets.zero,
+      contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
     );
   }
 }
