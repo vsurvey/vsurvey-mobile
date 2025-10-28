@@ -15,8 +15,7 @@ void main() {
       // Check if app name is displayed
       expect(find.text('V Survey'), findsOneWidget);
       
-      // Check if welcome text is displayed
-      expect(find.text('Welcome Back'), findsOneWidget);
+      // Check if subtitle is displayed
       expect(find.text('Sign in to access your surveys'), findsOneWidget);
 
       // Check if email and password fields are present

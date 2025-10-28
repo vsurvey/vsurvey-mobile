@@ -43,8 +43,7 @@ void main() {
     test('Question.fromMap creates valid question object', () {
       final questionData = {
         'id': 'q1',
-        'text': 'What is your favorite color?',
-        'question_text': 'Alternative text',
+        'question_text': 'What is your favorite color?',
         'type': 'multiple_choice',
         'response_type': 'single_select',
         'options': [

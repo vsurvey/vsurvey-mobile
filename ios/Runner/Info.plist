@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Survey Person Login Page</string>
+	<string>V Survey</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>survey_person_login_page</string>
+	<string>V Survey</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -45,5 +45,16 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- Permission Descriptions -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>V Survey needs your location to record survey locations accurately</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>V Survey needs your location to record survey locations accurately</string>
+	<key>NSCameraUsageDescription</key>
+	<string>V Survey needs camera access to capture photos for surveys</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>V Survey needs photo library access to select images for surveys</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>V Survey needs permission to save photos to your library</string>
 </dict>
 </plist>

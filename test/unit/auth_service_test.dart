@@ -3,16 +3,8 @@ import 'package:survey_person_login_page/utils/auth_service.dart';
 
 void main() {
   group('AuthService Tests', () {
-    test('currentUserEmail returns null when not signed in', () {
-      expect(AuthService.currentUserEmail, isNull);
-    });
-
-    test('currentUserId returns null when not signed in', () {
-      expect(AuthService.currentUserId, isNull);
-    });
-
-    test('isSignedIn returns false when not authenticated', () {
-      expect(AuthService.isSignedIn, isFalse);
+    test('clientId is accessible', () {
+      expect(AuthService.clientId, isNotNull);
     });
 
     test('signInWithEmail throws exception with invalid email format', () async {

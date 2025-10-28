@@ -1,8 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:survey_person_login_page/utils/user_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  
   group('UserService Tests', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+    });
+
     test('getUserName returns default User when no data stored', () async {
       final userName = await UserService.getUserName();
       expect(userName, equals('User'));
