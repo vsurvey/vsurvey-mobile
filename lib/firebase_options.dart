@@ -22,30 +22,29 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyAuvvUIiOzx4AVE9FTXaubNGrj0rTypihU',
-    appId: '1:669564501775:web:0f69ced66244252014887a',
-    messagingSenderId: '669564501775',
-    projectId: 'vsurvey-68195',
-    authDomain: 'vsurvey-68195.firebaseapp.com',
-    storageBucket: 'vsurvey-68195.firebasestorage.app',
-    measurementId: 'G-ZGP8L9HKY4',
+    apiKey: 'AIzaSyCc9dZDdx47jBpWXvVTahHHqHFzptwWGdI',
+    appId: '1:226829014983:web:96e9d28bec468c0d5cabe2',
+    messagingSenderId: '226829014983',
+    projectId: 'vsurvey-test-24928',
+    authDomain: 'vsurvey-test-24928.firebaseapp.com',
+    storageBucket: 'vsurvey-test-24928.firebasestorage.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCFteSml5LAmDbUcWKz1aNHClETcD4mgQg',
-    appId: '1:669564501775:android:5889f2f757e1d4bf14887a',
-    messagingSenderId: '669564501775',
-    projectId: 'vsurvey-68195',
-    storageBucket: 'vsurvey-68195.firebasestorage.app',
+    apiKey: 'AIzaSyCc9dZDdx47jBpWXvVTahHHqHFzptwWGdI',
+    appId: '1:226829014983:android:96e9d28bec468c0d5cabe2',
+    messagingSenderId: '226829014983',
+    projectId: 'vsurvey-test-24928',
+    storageBucket: 'vsurvey-test-24928.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBXvQk9j-aHcS51h6NvO7erejjbNzfhuVY',
-    appId: '1:669564501775:ios:5fa145bd701d449a14887a',
-    messagingSenderId: '669564501775',
-    projectId: 'vsurvey-68195',
-    storageBucket: 'vsurvey-68195.firebasestorage.app',
-    iosBundleId: 'com.example.surveyPersonLoginPage',
+    apiKey: 'AIzaSyCc9dZDdx47jBpWXvVTahHHqHFzptwWGdI',
+    appId: '1:226829014983:ios:96e9d28bec468c0d5cabe2',
+    messagingSenderId: '226829014983',
+    projectId: 'vsurvey-test-24928',
+    storageBucket: 'vsurvey-test-24928.firebasestorage.app',
+    iosBundleId: 'com.arjava.vsurvey',
   );
 
 }

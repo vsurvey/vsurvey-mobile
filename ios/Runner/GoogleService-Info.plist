@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>API_KEY</key>
-	<string>AIzaSyBXvQk9j-aHcS51h6NvO7erejjbNzfhuVY</string>
+	<string>AIzaSyCc9dZDdx47jBpWXvVTahHHqHFzptwWGdI</string>
 	<key>GCM_SENDER_ID</key>
-	<string>669564501775</string>
+	<string>226829014983</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
 	<string>com.example.surveyPersonLoginPage</string>
 	<key>PROJECT_ID</key>
-	<string>vsurvey-68195</string>
+	<string>vsurvey-test-24928</string>
 	<key>STORAGE_BUCKET</key>
-	<string>vsurvey-68195.firebasestorage.app</string>
+	<string>vsurvey-test-24928.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:669564501775:ios:5fa145bd701d449a14887a</string>
+	<string>1:226829014983:ios:96e9d28bec468c0d5cabe2</string>
 </dict>
 </plist>
